@@ -3,7 +3,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  html {
+  html,
+  body {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
     -webkit-tap-highlight-color: transparent;
   }
 }

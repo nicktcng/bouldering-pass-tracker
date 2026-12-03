@@ -139,11 +139,11 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-x-hidden bg-slate-950/60 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-3xl sm:pb-6 dark:bg-slate-900"
+        className="max-h-[92vh] w-full max-w-lg overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-3xl sm:pb-6 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -308,9 +308,9 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
           </div>
 
           {/* Total Uses (punch) OR Period Presets (unlimited) + Price */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid min-h-[124px] grid-cols-1 gap-3 sm:grid-cols-2">
             {passType === 'punch' ? (
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   總次數 *
                 </label>
@@ -358,11 +358,11 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                 )}
               </div>
             ) : (
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   通行方案快選
                 </label>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="grid grid-cols-3 gap-1.5">
                   {[
                     { label: 'Week Pass', days: 7 },
                     { label: '月票', months: 1 },
@@ -374,7 +374,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                       key={opt.label}
                       type="button"
                       onClick={() => handleSelectPeriodPreset(opt.label, opt)}
-                      className={`min-h-[38px] rounded-xl px-2.5 text-xs font-bold transition ${
+                      className={`min-h-[38px] rounded-xl px-2 text-xs font-bold transition ${
                         passName === opt.label
                           ? 'bg-orange-500 text-white'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -390,7 +390,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
               </div>
             )}
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 購買金額（HK$）
               </label>
@@ -400,19 +400,23 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                 value={purchasePrice}
                 onChange={(e) => setPurchasePrice(e.target.value)}
                 placeholder="1800"
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
-              {passType === 'punch' && (
-                <p className="mt-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  {unitPrice > 0 ? `平均每次單價：HK$${unitPrice} / 次` : '輸入金額自動計算單價'}
-                </p>
-              )}
+              <p className="mt-1.5 min-h-[20px] text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                {passType === 'punch'
+                  ? unitPrice > 0
+                    ? `平均每次單價：HK$${unitPrice} / 次`
+                    : '輸入金額自動計算單價'
+                  : priceNum > 0
+                    ? `套票總額：HK$${priceNum}`
+                    : ''}
+              </p>
             </div>
           </div>
 
           {/* Purchase Date & Expiry Date */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 開始 / 購買日期
               </label>
@@ -421,11 +425,11 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                 value={purchaseDate}
                 onChange={(e) => setPurchaseDate(e.target.value)}
                 required
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="min-h-[44px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 到期日 *
               </label>
@@ -434,7 +438,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
                 required
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="min-h-[44px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
               <div className="mt-1.5 flex gap-1.5">
                 {[

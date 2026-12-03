@@ -14,6 +14,7 @@ import {
 import { AddPassModal } from './components/AddPassModal';
 import { BackupModal } from './components/BackupModal';
 import { CheckInModal } from './components/CheckInModal';
+import { ConfirmModal } from './components/ConfirmModal';
 import { HistoryView } from './components/HistoryView';
 import { PassCard } from './components/PassCard';
 import { createInitialData } from './data/presets';
@@ -46,8 +47,26 @@ export function App() {
   const [editingPass, setEditingPass] = useState<BoulderingPass | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showBackupModal, setShowBackupModal] = useState(false);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    destructive: boolean;
+    onConfirm: () => void;
+  } | null>(null);
   const [undoState, setUndoState] = useState<UndoState | null>(null);
   const undoTimerRef = useRef<number | null>(null);
+
+  const anyModalOpen = Boolean(
+    checkInTarget || editingPass || showAddModal || showBackupModal || confirmState
+  );
+
+  useEffect(() => {
+    document.body.style.overflow = anyModalOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [anyModalOpen]);
 
   useEffect(() => {
     saveAppData(data);
@@ -223,6 +242,26 @@ export function App() {
   };
 
   const handleArchivePass = (passId: string) => {
+    const target = data.passes.find((p) => p.id === passId);
+    if (!target) return;
+    const hasRemaining = target.passType !== 'unlimited' && target.remainingUses > 0;
+    if (hasRemaining) {
+      setConfirmState({
+        title: '確定要歸檔此套票？',
+        description: `「${target.gymName} · ${target.passName}」仲有 ${target.remainingUses} 次未用，歸檔後可隨時喺「歷史套票」還原。`,
+        confirmLabel: '確定歸檔',
+        destructive: false,
+        onConfirm: () => {
+          updateAndSync((prev) => ({
+            ...prev,
+            passes: prev.passes.map((p) => (p.id === passId ? { ...p, archived: true } : p)),
+          }));
+          setConfirmState(null);
+        },
+      });
+      return;
+    }
+
     updateAndSync((prev) => ({
       ...prev,
       passes: prev.passes.map((p) => (p.id === passId ? { ...p, archived: true } : p)),
@@ -237,26 +276,48 @@ export function App() {
   };
 
   const handleDeletePass = (passId: string) => {
-    updateAndSync((prev) => ({
-      ...prev,
-      passes: prev.passes.filter((p) => p.id !== passId),
-    }));
+    const target = data.passes.find((p) => p.id === passId);
+    setConfirmState({
+      title: '永久刪除套票？',
+      description: `確定要永久刪除「${target ? `${target.gymName} · ${target.passName}` : '此套票'}」？刪除後無法還原。`,
+      confirmLabel: '永久刪除',
+      destructive: true,
+      onConfirm: () => {
+        updateAndSync((prev) => ({
+          ...prev,
+          passes: prev.passes.filter((p) => p.id !== passId),
+        }));
+        setConfirmState(null);
+      },
+    });
   };
 
   const handleDeleteLog = (logId: string) => {
-    updateAndSync((prev) => {
-      const targetLog = prev.logs.find((l) => l.id === logId);
-      if (!targetLog) return prev;
-      const restoreCount = targetLog.count ?? 1;
-      return {
-        ...prev,
-        passes: prev.passes.map((p) =>
-          p.id === targetLog.passId && p.passType !== 'unlimited'
-            ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + restoreCount) }
-            : p
-        ),
-        logs: prev.logs.filter((l) => l.id !== logId),
-      };
+    const targetLog = data.logs.find((l) => l.id === logId);
+    if (!targetLog) return;
+    const restoreCount = targetLog.count ?? 1;
+    setConfirmState({
+      title: '刪除打卡紀錄？',
+      description: `確定要刪除「${targetLog.date} · ${targetLog.gymName}」嘅紀錄？（如屬計次套票會自動補回 ${restoreCount} 次餘額）`,
+      confirmLabel: '確定刪除',
+      destructive: true,
+      onConfirm: () => {
+        updateAndSync((prev) => {
+          const logToDelete = prev.logs.find((l) => l.id === logId);
+          if (!logToDelete) return prev;
+          const countToRestore = logToDelete.count ?? 1;
+          return {
+            ...prev,
+            passes: prev.passes.map((p) =>
+              p.id === logToDelete.passId && p.passType !== 'unlimited'
+                ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + countToRestore) }
+                : p
+            ),
+            logs: prev.logs.filter((l) => l.id !== logId),
+          };
+        });
+        setConfirmState(null);
+      },
     });
   };
 
@@ -500,6 +561,17 @@ export function App() {
           onImport={(imported) => updateAndSync(() => imported)}
           onResetDemo={() => updateAndSync(() => createInitialData())}
           onClose={() => setShowBackupModal(false)}
+        />
+      )}
+
+      {confirmState && (
+        <ConfirmModal
+          title={confirmState.title}
+          description={confirmState.description}
+          confirmLabel={confirmState.confirmLabel}
+          destructive={confirmState.destructive}
+          onConfirm={confirmState.onConfirm}
+          onCancel={() => setConfirmState(null)}
         />
       )}
     </div>
