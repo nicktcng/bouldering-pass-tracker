@@ -328,7 +328,9 @@ export function App() {
     });
   };
 
-  const activePasses = data.passes.filter((p) => !p.archived);
+  const activePasses = data.passes
+    .filter((p) => !p.archived)
+    .sort((a, b) => Number(a.passType === 'unlimited') - Number(b.passType === 'unlimited'));
   const archivedPasses = data.passes.filter((p) => p.archived);
 
   const syncDotColor = !isFirebaseConfigured
