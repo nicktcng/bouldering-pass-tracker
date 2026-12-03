@@ -1,21 +1,31 @@
 import React, { useState } from 'react';
 import { Check, Phone, Plus, Tag, X } from 'lucide-react';
 import { HK_GYM_PRESETS } from '../data/presets';
-import { BoulderingPass, PassType } from '../types';
+import { getT } from '../i18n';
+import { BoulderingPass, Language, PassType } from '../types';
 import { addDaysISO, addMonthsISO, getTodayISO } from '../utils/date';
 
 interface AddPassModalProps {
   initialPass?: BoulderingPass | null;
+  lang: Language;
   onAdd: (pass: BoulderingPass) => void;
   onClose: () => void;
 }
 
-export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, onClose }) => {
+export const AddPassModal: React.FC<AddPassModalProps> = ({
+  initialPass,
+  lang,
+  onAdd,
+  onClose,
+}) => {
+  const t = getT(lang);
   const isEditing = Boolean(initialPass);
   const today = getTodayISO();
   const [passType, setPassType] = useState<PassType>(initialPass?.passType ?? 'punch');
   const [gymName, setGymName] = useState(initialPass?.gymName ?? '');
-  const [passName, setPassName] = useState(initialPass?.passName ?? '10次套票');
+  const [passName, setPassName] = useState(
+    initialPass?.passName ?? (lang === 'en' ? '10-Visit Pass' : '10次套票')
+  );
   const [passNameEdited, setPassNameEdited] = useState(isEditing);
   const [branches, setBranches] = useState<string[]>(initialPass?.branches ?? []);
   const [branchInput, setBranchInput] = useState('');
@@ -44,10 +54,10 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
     setPassType(nextType);
     if (!passNameEdited) {
       if (nextType === 'unlimited') {
-        setPassName('月票');
+        setPassName(lang === 'en' ? 'Monthly' : '月票');
         setExpiryDate(addMonthsISO(purchaseDate || today, 1));
       } else {
-        setPassName(`${totalUses}次套票`);
+        setPassName(lang === 'en' ? `${totalUses}-Visit Pass` : `${totalUses}次套票`);
         setExpiryDate(addMonthsISO(purchaseDate || today, 6));
       }
     }
@@ -81,7 +91,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
       setRemainingUses((prev) => Math.min(safeVal, prev));
     }
     if (!passNameEdited) {
-      setPassName(`${safeVal}次套票`);
+      setPassName(lang === 'en' ? `${safeVal}-Visit Pass` : `${safeVal}次套票`);
     }
   };
 
@@ -117,7 +127,15 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
       id: initialPass?.id ?? `pass-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       passType,
       gymName: gymName.trim(),
-      passName: passName.trim() || (passType === 'unlimited' ? '月票' : `${totalUses}次套票`),
+      passName:
+        passName.trim() ||
+        (passType === 'unlimited'
+          ? lang === 'en'
+            ? 'Monthly'
+            : '月票'
+          : lang === 'en'
+            ? `${totalUses}-Visit Pass`
+            : `${totalUses}次套票`),
       branches: finalBranches,
       holderPhone: holderPhone.trim() || undefined,
       purchaseDate,
@@ -148,12 +166,12 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
       >
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            {isEditing ? '編輯套票' : '新增攀石套票'}
+            {isEditing ? t.editPassTitle : t.addPassTitle}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="關閉"
+            aria-label={t.close}
             className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
@@ -161,7 +179,6 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          {/* Pass Type Toggle */}
           <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
             <button
               type="button"
@@ -172,7 +189,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                   : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
               }`}
             >
-              計次套票
+              {t.typePunch}
             </button>
             <button
               type="button"
@@ -183,14 +200,13 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                   : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
               }`}
             >
-              無限次通行
+              {t.typeUnlimited}
             </button>
           </div>
 
-          {/* Quick HK Gym Presets */}
           <div>
             <p className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              常見香港場館快選
+              {t.hkGymsQuick}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {HK_GYM_PRESETS.map((preset) => (
@@ -210,25 +226,24 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
             </div>
           </div>
 
-          {/* Gym Name & Pass Name */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                場館名稱 *
+                {t.gymNameLabel}
               </label>
               <input
                 type="text"
                 required
                 value={gymName}
                 onChange={(e) => setGymName(e.target.value)}
-                placeholder="例如：Just Climb / Crux"
+                placeholder={t.gymNamePlaceholder}
                 className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                套票名稱
+                {t.passNameLabel}
               </label>
               <input
                 type="text"
@@ -237,32 +252,34 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                   setPassName(e.target.value);
                   setPassNameEdited(true);
                 }}
-                placeholder={passType === 'unlimited' ? '例如：月票 / Week Pass' : '例如：10次套票'}
+                placeholder={
+                  passType === 'unlimited'
+                    ? t.passNamePlaceholderUnlimited
+                    : t.passNamePlaceholderPunch
+                }
                 className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
           </div>
 
-          {/* Holder Phone (for Share Pass) */}
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
               <Phone className="h-4 w-4 text-slate-400" />
-              持票人電話（選填，方便 Share Pass 聯絡）
+              {t.holderPhoneLabel}
             </label>
             <input
               type="tel"
               value={holderPhone}
               onChange={(e) => setHolderPhone(e.target.value)}
-              placeholder="例如：9123 4567"
+              placeholder={t.holderPhonePlaceholder}
               className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
-          {/* Branch Tags */}
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
               <Tag className="h-4 w-4 text-slate-400" />
-              適用分店標籤（可多個）
+              {t.branchesLabel}
             </label>
             <div className="flex gap-2">
               <input
@@ -275,15 +292,15 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                     handleAddBranch();
                   }
                 }}
-                placeholder="輸入分店後按加入（如：美孚 / 太子）"
-                className="min-h-[44px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                placeholder={t.branchPlaceholder}
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
               <button
                 type="button"
                 onClick={handleAddBranch}
-                className="min-h-[44px] rounded-xl bg-slate-200 px-3.5 text-sm font-bold text-slate-800 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100"
+                className="min-h-[44px] shrink-0 rounded-xl bg-slate-200 px-3.5 text-sm font-bold text-slate-800 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100"
               >
-                加入
+                {t.addBranchBtn}
               </button>
             </div>
             {branches.length > 0 && (
@@ -307,12 +324,11 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
             )}
           </div>
 
-          {/* Total Uses (punch) OR Period Presets (unlimited) + Price */}
           <div className="grid min-h-[124px] grid-cols-1 gap-3 sm:grid-cols-2">
             {passType === 'punch' ? (
               <div className="min-w-0">
                 <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  總次數 *
+                  {t.totalUsesLabel}
                 </label>
                 <div className="mb-2 flex gap-1.5">
                   {[5, 10, 20].map((cnt) => (
@@ -326,7 +342,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
                       }`}
                     >
-                      {cnt} 次
+                      {cnt} {lang === 'en' ? '' : '次'}
                     </button>
                   ))}
                 </div>
@@ -342,7 +358,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                 {isEditing && (
                   <div className="mt-2">
                     <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      目前剩餘次數
+                      {t.remainingUsesLabel}
                     </label>
                     <input
                       type="number"
@@ -360,16 +376,10 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
             ) : (
               <div className="min-w-0">
                 <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  通行方案快選
+                  {t.periodPresetsLabel}
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { label: 'Week Pass', days: 7 },
-                    { label: '月票', months: 1 },
-                    { label: '季票', months: 3 },
-                    { label: '半年票', months: 6 },
-                    { label: '年票', months: 12 },
-                  ].map((opt) => (
+                  {t.periodPresets.map((opt) => (
                     <button
                       key={opt.label}
                       type="button"
@@ -385,14 +395,14 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                   ))}
                 </div>
                 <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  限期內任爬，打卡唔會扣減次數
+                  {t.periodPresetsHint}
                 </p>
               </div>
             )}
 
             <div className="min-w-0">
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                購買金額（HK$）
+                {t.purchasePriceLabel}
               </label>
               <input
                 type="number"
@@ -405,20 +415,19 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
               <p className="mt-1.5 min-h-[20px] text-xs font-medium text-emerald-600 dark:text-emerald-400">
                 {passType === 'punch'
                   ? unitPrice > 0
-                    ? `平均每次單價：HK$${unitPrice} / 次`
-                    : '輸入金額自動計算單價'
+                    ? t.unitPriceCalc(unitPrice)
+                    : t.unitPriceEmpty
                   : priceNum > 0
-                    ? `套票總額：HK$${priceNum}`
+                    ? t.totalPriceDisplay(priceNum)
                     : ''}
               </p>
             </div>
           </div>
 
-          {/* Purchase Date & Expiry Date */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="min-w-0">
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                開始 / 購買日期
+                {t.purchaseDateLabel}
               </label>
               <input
                 type="date"
@@ -431,7 +440,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
 
             <div className="min-w-0">
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                到期日 *
+                {t.expiryDateInputLabel}
               </label>
               <input
                 type="date"
@@ -441,12 +450,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                 className="min-h-[44px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
               <div className="mt-1.5 flex gap-1.5">
-                {[
-                  { label: '+1 個月', months: 1 },
-                  { label: '+3 個月', months: 3 },
-                  { label: '+6 個月', months: 6 },
-                  { label: '+1 年', months: 12 },
-                ].map((opt) => (
+                {t.quickMonths.map((opt) => (
                   <button
                     key={opt.months}
                     type="button"
@@ -466,7 +470,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
               className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-md shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98]"
             >
               {isEditing ? <Check className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
-              {isEditing ? '儲存修改' : '儲存新套票'}
+              {isEditing ? t.saveChangesBtn : t.saveNewPassBtn}
             </button>
           </div>
         </form>

@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Archive,
-  Cloud,
-  CloudOff,
   History,
   LayoutGrid,
-  Moon,
   Mountain,
   Plus,
   RotateCcw,
-  Sun,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { AddPassModal } from './components/AddPassModal';
 import { BackupModal } from './components/BackupModal';
@@ -19,7 +16,8 @@ import { HistoryView } from './components/HistoryView';
 import { PassCard } from './components/PassCard';
 import { createInitialData } from './data/presets';
 import { isFirebaseConfigured } from './firebase';
-import { AppData, BoulderingPass, CheckInLog } from './types';
+import { getT } from './i18n';
+import { AppData, BoulderingPass, CheckInLog, Language } from './types';
 import { loadAppData, saveAppData } from './utils/storage';
 import {
   getInitialSyncId,
@@ -46,7 +44,7 @@ export function App() {
   const [checkInTarget, setCheckInTarget] = useState<BoulderingPass | null>(null);
   const [editingPass, setEditingPass] = useState<BoulderingPass | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showBackupModal, setShowBackupModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [confirmState, setConfirmState] = useState<{
     title: string;
     description: string;
@@ -57,8 +55,11 @@ export function App() {
   const [undoState, setUndoState] = useState<UndoState | null>(null);
   const undoTimerRef = useRef<number | null>(null);
 
+  const lang: Language = data.language === 'en' ? 'en' : 'zh';
+  const t = getT(lang);
+
   const anyModalOpen = Boolean(
-    checkInTarget || editingPass || showAddModal || showBackupModal || confirmState
+    checkInTarget || editingPass || showAddModal || showSettingsModal || confirmState
   );
 
   useEffect(() => {
@@ -145,6 +146,10 @@ export function App() {
 
   const handleToggleDark = () => {
     setData((prev) => ({ ...prev, darkMode: !prev.darkMode }));
+  };
+
+  const handleChangeLanguage = (nextLang: Language) => {
+    setData((prev) => ({ ...prev, language: nextLang }));
   };
 
   const handleChangeSyncId = (newId: string, pushLocalIfEmpty: boolean) => {
@@ -247,9 +252,9 @@ export function App() {
     const hasRemaining = target.passType !== 'unlimited' && target.remainingUses > 0;
     if (hasRemaining) {
       setConfirmState({
-        title: '確定要歸檔此套票？',
-        description: `「${target.gymName} · ${target.passName}」仲有 ${target.remainingUses} 次未用，歸檔後可隨時喺「歷史套票」還原。`,
-        confirmLabel: '確定歸檔',
+        title: t.confirmArchiveTitle,
+        description: t.confirmArchiveDesc(`${target.gymName} · ${target.passName}`, target.remainingUses),
+        confirmLabel: t.confirmArchiveBtn,
         destructive: false,
         onConfirm: () => {
           updateAndSync((prev) => ({
@@ -278,9 +283,11 @@ export function App() {
   const handleDeletePass = (passId: string) => {
     const target = data.passes.find((p) => p.id === passId);
     setConfirmState({
-      title: '永久刪除套票？',
-      description: `確定要永久刪除「${target ? `${target.gymName} · ${target.passName}` : '此套票'}」？刪除後無法還原。`,
-      confirmLabel: '永久刪除',
+      title: t.confirmDeletePassTitle,
+      description: t.confirmDeletePassDesc(
+        target ? `${target.gymName} · ${target.passName}` : 'this pass'
+      ),
+      confirmLabel: t.confirmDeletePassBtn,
       destructive: true,
       onConfirm: () => {
         updateAndSync((prev) => ({
@@ -297,9 +304,9 @@ export function App() {
     if (!targetLog) return;
     const restoreCount = targetLog.count ?? 1;
     setConfirmState({
-      title: '刪除打卡紀錄？',
-      description: `確定要刪除「${targetLog.date} · ${targetLog.gymName}」嘅紀錄？（如屬計次套票會自動補回 ${restoreCount} 次餘額）`,
-      confirmLabel: '確定刪除',
+      title: t.confirmDeleteLogTitle,
+      description: t.confirmDeleteLogDesc(targetLog.date, targetLog.gymName, restoreCount),
+      confirmLabel: t.confirmDeleteLogBtn,
       destructive: true,
       onConfirm: () => {
         updateAndSync((prev) => {
@@ -324,6 +331,14 @@ export function App() {
   const activePasses = data.passes.filter((p) => !p.archived);
   const archivedPasses = data.passes.filter((p) => p.archived);
 
+  const syncDotColor = !isFirebaseConfigured
+    ? 'bg-slate-400'
+    : syncStatus === 'error'
+      ? 'bg-rose-500'
+      : syncStatus === 'syncing'
+        ? 'bg-amber-400'
+        : 'bg-emerald-500';
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       {/* Top Header */}
@@ -338,41 +353,23 @@ export function App() {
                 BoulderPass
               </h1>
               <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                攀石套票追蹤
+                {t.appSubtitle}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleToggleDark}
-              aria-label="切換深色模式"
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              onClick={() => setShowSettingsModal(true)}
+              aria-label={t.settings}
+              title={t.settings}
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              {data.darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowBackupModal(true)}
-              aria-label="雲端同步與資料備份"
-              title={`同步碼: ${syncId}`}
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              {isFirebaseConfigured ? (
-                <Cloud
-                  className={`h-5 w-5 ${
-                    syncStatus === 'error'
-                      ? 'text-rose-500'
-                      : syncStatus === 'syncing'
-                        ? 'text-amber-500'
-                        : 'text-emerald-500'
-                  }`}
-                />
-              ) : (
-                <CloudOff className="h-5 w-5" />
-              )}
+              <SlidersHorizontal className="h-4.5 w-4.5" />
+              <span
+                className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white dark:ring-slate-900 ${syncDotColor}`}
+              />
             </button>
 
             <button
@@ -381,7 +378,7 @@ export function App() {
               className="flex h-10 items-center gap-1 rounded-xl bg-orange-500 px-3.5 text-sm font-bold text-white shadow-xs transition hover:bg-orange-600 active:scale-[0.97]"
             >
               <Plus className="h-4 w-4" />
-              新增套票
+              {t.addPass}
             </button>
           </div>
         </div>
@@ -393,21 +390,21 @@ export function App() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                使用中套票（{activePasses.length}）
+                {t.activePasses(activePasses.length)}
               </h2>
               <button
                 type="button"
-                onClick={() => setShowBackupModal(true)}
+                onClick={() => setShowSettingsModal(true)}
                 className="text-xs font-semibold text-slate-400 hover:text-orange-500"
               >
-                共用碼：{syncId}
+                {t.shareCodeLabel}: {syncId}
               </button>
             </div>
 
             {activePasses.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-800 dark:bg-slate-900/50">
                 <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                  目前沒有使用中的套票
+                  {t.noActivePasses}
                 </p>
                 <button
                   type="button"
@@ -415,7 +412,7 @@ export function App() {
                   className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-sm font-bold text-white"
                 >
                   <Plus className="h-4 w-4" />
-                  立即新增一張套票
+                  {t.addFirstPass}
                 </button>
               </div>
             ) : (
@@ -424,6 +421,7 @@ export function App() {
                   <PassCard
                     key={pass.id}
                     pass={pass}
+                    lang={lang}
                     onCheckIn={(p) => setCheckInTarget(p)}
                     onEdit={(p) => setEditingPass(p)}
                     onArchive={handleArchivePass}
@@ -435,18 +433,18 @@ export function App() {
         )}
 
         {activeTab === 'history' && (
-          <HistoryView logs={data.logs} onDeleteLog={handleDeleteLog} />
+          <HistoryView logs={data.logs} lang={lang} onDeleteLog={handleDeleteLog} />
         )}
 
         {activeTab === 'archive' && (
           <div className="space-y-4">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              歷史套票（{archivedPasses.length}）
+              {t.archivedPasses(archivedPasses.length)}
             </h2>
             {archivedPasses.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-800 dark:bg-slate-900/50">
                 <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                  已用完或過期的套票可歸檔至此處保存紀錄。
+                  {t.noArchivedPasses}
                 </p>
               </div>
             ) : (
@@ -455,6 +453,7 @@ export function App() {
                   <PassCard
                     key={pass.id}
                     pass={pass}
+                    lang={lang}
                     onRestore={handleRestorePass}
                     onDelete={handleDeletePass}
                   />
@@ -470,8 +469,7 @@ export function App() {
         <div className="fixed right-4 bottom-20 left-4 z-40 mx-auto max-w-lg">
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-900 px-4 py-3 text-white shadow-xl dark:bg-slate-800">
             <span className="text-sm font-medium">
-              已記錄 <strong className="font-bold text-orange-400">{undoState.gymName}</strong>{' '}
-              {undoState.count === 0 ? '打卡 1 次' : `使用 ${undoState.count} 次`}
+              {t.undoRecorded(undoState.gymName, undoState.count)}
             </span>
             <button
               type="button"
@@ -479,7 +477,7 @@ export function App() {
               className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-orange-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-orange-400"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              撤銷 (Undo)
+              {t.undoBtn}
             </button>
           </div>
         </div>
@@ -498,7 +496,7 @@ export function App() {
             }`}
           >
             <LayoutGrid className="h-5 w-5" />
-            套票首頁
+            {t.tabDashboard}
           </button>
 
           <button
@@ -511,7 +509,7 @@ export function App() {
             }`}
           >
             <History className="h-5 w-5" />
-            紀錄與統計
+            {t.tabHistory}
           </button>
 
           <button
@@ -524,7 +522,7 @@ export function App() {
             }`}
           >
             <Archive className="h-5 w-5" />
-            歷史套票
+            {t.tabArchive}
           </button>
         </div>
       </nav>
@@ -533,6 +531,7 @@ export function App() {
       {checkInTarget && (
         <CheckInModal
           pass={checkInTarget}
+          lang={lang}
           onConfirm={handleConfirmCheckIn}
           onClose={() => setCheckInTarget(null)}
         />
@@ -541,6 +540,7 @@ export function App() {
       {(showAddModal || editingPass) && (
         <AddPassModal
           initialPass={editingPass}
+          lang={lang}
           onAdd={handleSavePass}
           onClose={() => {
             setShowAddModal(false);
@@ -549,18 +549,32 @@ export function App() {
         />
       )}
 
-      {showBackupModal && (
+      {showSettingsModal && (
         <BackupModal
           data={data}
+          lang={lang}
           syncId={syncId}
           cloudEnabled={isFirebaseConfigured}
           syncStatus={syncStatus}
           syncError={syncError}
+          onToggleDark={handleToggleDark}
+          onChangeLanguage={handleChangeLanguage}
           onChangeSyncId={handleChangeSyncId}
           onForcePushCloud={() => syncToCloud(data.passes, data.logs)}
-          onImport={(imported) => updateAndSync(() => imported)}
-          onResetDemo={() => updateAndSync(() => createInitialData())}
-          onClose={() => setShowBackupModal(false)}
+          onImport={(imported) =>
+            updateAndSync((prev) => ({
+              ...imported,
+              language: prev.language ?? imported.language,
+            }))
+          }
+          onResetDemo={() =>
+            updateAndSync((prev) => ({
+              ...createInitialData(),
+              darkMode: prev.darkMode,
+              language: prev.language,
+            }))
+          }
+          onClose={() => setShowSettingsModal(false)}
         />
       )}
 
@@ -569,6 +583,7 @@ export function App() {
           title={confirmState.title}
           description={confirmState.description}
           confirmLabel={confirmState.confirmLabel}
+          cancelLabel={t.cancelBtn}
           destructive={confirmState.destructive}
           onConfirm={confirmState.onConfirm}
           onCancel={() => setConfirmState(null)}

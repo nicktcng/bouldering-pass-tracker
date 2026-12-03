@@ -1,14 +1,17 @@
 import React from 'react';
 import { Calendar, Coins, Flame, MapPin, Trash2, Trophy } from 'lucide-react';
-import { CheckInLog } from '../types';
+import { getT } from '../i18n';
+import { CheckInLog, Language } from '../types';
 import { getTodayISO, isSameMonth } from '../utils/date';
 
 interface HistoryViewProps {
   logs: CheckInLog[];
+  lang: Language;
   onDeleteLog: (logId: string) => void;
 }
 
-export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) => {
+export const HistoryView: React.FC<HistoryViewProps> = ({ logs, lang, onDeleteLog }) => {
+  const t = getT(lang);
   const today = getTodayISO();
 
   const sortedLogs = [...logs].sort((a, b) => {
@@ -20,7 +23,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
     .filter((l) => isSameMonth(l.date, today))
     .reduce((sum, l) => sum + (l.count ?? 1), 0);
 
-  // Most visited gym (weighted by session/visit or total uses)
   const gymCounts = logs.reduce<Record<string, number>>((acc, log) => {
     acc[log.gymName] = (acc[log.gymName] || 0) + (log.count ?? 1);
     return acc;
@@ -28,7 +30,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
   const topGym =
     Object.entries(gymCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—';
 
-  // Average cost per climb (weighted by count)
   const pricedLogs = logs.filter((l) => l.unitPrice > 0);
   const totalPricedCount = pricedLogs.reduce((sum, l) => sum + (l.count ?? 1), 0);
   const avgCost =
@@ -41,23 +42,24 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
 
   return (
     <div className="space-y-5">
-      {/* Stats Summary */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
             <Flame className="h-3.5 w-3.5 text-orange-500" />
-            本月扣數
+            {t.monthClimbs}
           </div>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
             {thisMonthCount}
-            <span className="ml-1 text-xs font-medium text-slate-400">次</span>
+            <span className="ml-1 text-xs font-medium text-slate-400">
+              {lang === 'en' ? 'x' : '次'}
+            </span>
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
             <Trophy className="h-3.5 w-3.5 text-amber-500" />
-            最常去場館
+            {t.topGym}
           </div>
           <p className="mt-1.5 truncate text-base font-bold text-slate-900 dark:text-white" title={topGym}>
             {topGym}
@@ -67,7 +69,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
         <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
             <Coins className="h-3.5 w-3.5 text-emerald-500" />
-            平均每次成本
+            {t.avgCost}
           </div>
           <p className="mt-1.5 text-xl font-extrabold tabular-nums text-slate-900 dark:text-white">
             {avgCost > 0 ? `$${avgCost}` : '—'}
@@ -75,18 +77,17 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
         </div>
       </div>
 
-      {/* Timeline */}
       <div>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            使用紀錄時間軸（{sortedLogs.length}）
+            {t.timelineTitle(sortedLogs.length)}
           </h2>
         </div>
 
         {sortedLogs.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center dark:border-slate-800 dark:bg-slate-900/40">
             <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              暫時未有攀石紀錄，去首頁點擊「使用套票」打卡吧！
+              {t.noLogsYet}
             </p>
           </div>
         ) : (
@@ -109,7 +110,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
                       </span>
                       {usedCount > 1 && (
                         <span className="rounded-md bg-orange-500/15 px-2 py-0.5 text-xs font-bold text-orange-600 dark:text-orange-400">
-                          -{usedCount} 次
+                          -{usedCount} {lang === 'en' ? 'uses' : '次'}
                         </span>
                       )}
                       {log.unitPrice > 0 && (
@@ -139,7 +140,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
                   <button
                     type="button"
                     onClick={() => onDeleteLog(log.id)}
-                    title={`刪除紀錄並補回 ${usedCount} 次套票餘額`}
+                    title={t.deleteLogTitle(usedCount)}
                     className="shrink-0 rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
                   >
                     <Trash2 className="h-4 w-4" />

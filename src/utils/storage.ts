@@ -21,6 +21,7 @@ export function loadAppData(): AppData {
       passes: parsed.passes,
       logs: parsed.logs,
       darkMode: Boolean(parsed.darkMode),
+      language: parsed.language === 'en' ? 'en' : 'zh',
     };
   } catch {
     return createInitialData();

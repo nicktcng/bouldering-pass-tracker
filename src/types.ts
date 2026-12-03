@@ -29,8 +29,11 @@ export interface CheckInLog {
   createdAt: string;
 }
 
+export type Language = 'zh' | 'en';
+
 export interface AppData {
   passes: BoulderingPass[];
   logs: CheckInLog[];
   darkMode: boolean;
+  language?: Language;
 }

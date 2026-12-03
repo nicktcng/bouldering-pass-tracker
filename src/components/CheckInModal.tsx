@@ -10,16 +10,19 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
-import { BoulderingPass } from '../types';
+import { getT } from '../i18n';
+import { BoulderingPass, Language } from '../types';
 import { getTodayISO } from '../utils/date';
 
 interface CheckInModalProps {
   pass: BoulderingPass;
+  lang: Language;
   onConfirm: (payload: { date: string; count: number; branch?: string; note?: string }) => void;
   onClose: () => void;
 }
 
-export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onClose }) => {
+export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, lang, onConfirm, onClose }) => {
+  const t = getT(lang);
   const isUnlimited = pass.passType === 'unlimited';
   const [date, setDate] = useState(getTodayISO());
   const [count, setCount] = useState(1);
@@ -57,7 +60,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-orange-500">
-              {isUnlimited ? '攀石打卡紀錄' : '打卡扣數 Check-in'}
+              {isUnlimited ? t.checkInHeaderUnlimited : t.checkInHeaderPunch}
             </p>
             <h2 className="mt-0.5 text-xl font-bold text-slate-900 dark:text-white">
               {pass.gymName} · {pass.passName}
@@ -66,7 +69,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
           <button
             type="button"
             onClick={onClose}
-            aria-label="關閉"
+            aria-label={t.close}
             className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
@@ -77,13 +80,13 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
           {isUnlimited ? (
             <div className="flex items-center gap-2.5 rounded-2xl bg-sky-50 px-3.5 py-3 text-sm font-semibold text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
               <InfinityIcon className="h-5 w-5 shrink-0 text-sky-500" />
-              此為{pass.passName}（無限次通行），打卡只作紀錄，不會扣減次數。
+              {t.unlimitedBanner(pass.passName)}
             </div>
           ) : (
             <div>
               <label className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
                 <Ticket className="h-4 w-4 text-slate-400" />
-                今次扣幾多次（可幫朋友一齊扣）
+                {t.deductCountLabel}
               </label>
               <div className="flex items-center gap-2">
                 <div className="flex flex-1 gap-1.5">
@@ -98,7 +101,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                       }`}
                     >
-                      {n} 次
+                      {n} {lang === 'en' ? 'x' : '次'}
                     </button>
                   ))}
                 </div>
@@ -108,7 +111,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
                     type="button"
                     onClick={() => handleCountChange(count - 1)}
                     disabled={count <= 1}
-                    aria-label="減少次數"
+                    aria-label="-"
                     className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-white disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <Minus className="h-4 w-4" />
@@ -120,7 +123,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
                     type="button"
                     onClick={() => handleCountChange(count + 1)}
                     disabled={count >= maxCount}
-                    aria-label="增加次數"
+                    aria-label="+"
                     className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-white disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <Plus className="h-4 w-4" />
@@ -131,10 +134,10 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
           )}
 
           {/* Date */}
-          <div>
+          <div className="min-w-0">
             <label className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
               <Calendar className="h-4 w-4 text-slate-400" />
-              攀石日期
+              {t.climbDateLabel}
             </label>
             <input
               type="date"
@@ -149,7 +152,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
           <div>
             <label className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
               <MapPin className="h-4 w-4 text-slate-400" />
-              分店（選填）
+              {t.branchOptionalLabel}
             </label>
             {pass.branches.length > 0 && (
               <div className="mb-2 flex flex-wrap gap-2">
@@ -176,7 +179,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
               type="text"
               value={selectedBranch}
               onChange={(e) => setSelectedBranch(e.target.value)}
-              placeholder="輸入或點選分店名稱"
+              placeholder={t.branchOptionalPlaceholder}
               className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
@@ -185,13 +188,13 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
           <div>
             <label className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
               <StickyNote className="h-4 w-4 text-slate-400" />
-              備註（選填）
+              {t.noteOptionalLabel}
             </label>
             <input
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="例如：同朋友一齊爬、V4 新線"
+              placeholder={t.noteOptionalPlaceholder}
               className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
@@ -207,8 +210,8 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
             >
               <Check className="h-5 w-5" />
               {isUnlimited
-                ? '確認打卡紀錄（不扣次數）'
-                : `確認打卡（-${count} 次，剩 ${pass.remainingUses} → ${pass.remainingUses - count} 次）`}
+                ? t.confirmUnlimitedBtn
+                : t.confirmPunchBtn(count, pass.remainingUses, pass.remainingUses - count)}
             </button>
           </div>
         </form>

@@ -12,11 +12,13 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import { BoulderingPass } from '../types';
+import { getT } from '../i18n';
+import { BoulderingPass, Language } from '../types';
 import { getDaysRemaining } from '../utils/date';
 
 interface PassCardProps {
   pass: BoulderingPass;
+  lang: Language;
   onCheckIn?: (pass: BoulderingPass) => void;
   onEdit?: (pass: BoulderingPass) => void;
   onArchive?: (passId: string) => void;
@@ -26,12 +28,14 @@ interface PassCardProps {
 
 export const PassCard: React.FC<PassCardProps> = ({
   pass,
+  lang,
   onCheckIn,
   onEdit,
   onArchive,
   onRestore,
   onDelete,
 }) => {
+  const t = getT(lang);
   const isUnlimited = pass.passType === 'unlimited';
   const daysRemaining = getDaysRemaining(pass.expiryDate);
   const isExpired = daysRemaining < 0;
@@ -39,7 +43,6 @@ export const PassCard: React.FC<PassCardProps> = ({
   const isEmpty = !isUnlimited && pass.remainingUses <= 0;
   const isLowBalance = !isUnlimited && !isEmpty && pass.remainingUses < 2;
 
-  // Progress bar calculation
   let progressPct = 0;
   if (isUnlimited) {
     const startMs = new Date(pass.purchaseDate).getTime();
@@ -77,7 +80,7 @@ export const PassCard: React.FC<PassCardProps> = ({
     >
       {/* Header Row */}
       <div className="flex items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
               {pass.gymName}
@@ -93,7 +96,6 @@ export const PassCard: React.FC<PassCardProps> = ({
             </span>
           </div>
 
-          {/* Branch Tags & Holder Phone */}
           {(pass.branches.length > 0 || pass.holderPhone) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {pass.branches.length > 0 && (
@@ -115,21 +117,20 @@ export const PassCard: React.FC<PassCardProps> = ({
                   className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                 >
                   <Phone className="h-3 w-3 text-slate-400" />
-                  持票人：{pass.holderPhone}
+                  {t.holderPhone}: {pass.holderPhone}
                 </a>
               )}
             </div>
           )}
         </div>
 
-        {/* Action icons */}
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {!pass.archived && onEdit && (
             <button
               type="button"
               onClick={() => onEdit(pass)}
-              title="編輯套票"
-              aria-label="編輯套票"
+              title={t.editPass}
+              aria-label={t.editPass}
               className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
               <Pencil className="h-4 w-4" />
@@ -139,7 +140,7 @@ export const PassCard: React.FC<PassCardProps> = ({
             <button
               type="button"
               onClick={() => onArchive(pass.id)}
-              title="歸檔套票"
+              title={t.archivePass}
               className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
               <Archive className="h-4 w-4" />
@@ -149,7 +150,7 @@ export const PassCard: React.FC<PassCardProps> = ({
             <button
               type="button"
               onClick={() => onRestore(pass.id)}
-              title="還原至使用中"
+              title={t.restorePass}
               className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <RotateCcw className="h-4 w-4" />
@@ -159,7 +160,7 @@ export const PassCard: React.FC<PassCardProps> = ({
             <button
               type="button"
               onClick={() => onDelete(pass.id)}
-              title="永久刪除"
+              title={t.deletePass}
               className="rounded-xl p-2 text-rose-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
             >
               <Trash2 className="h-4 w-4" />
@@ -174,25 +175,25 @@ export const PassCard: React.FC<PassCardProps> = ({
           {isEmpty && (
             <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
               <AlertTriangle className="h-3.5 w-3.5" />
-              次數已用完
+              {t.usesExhausted}
             </span>
           )}
           {isLowBalance && (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
               <AlertTriangle className="h-3.5 w-3.5" />
-              低餘額警示（僅剩 {pass.remainingUses} 次）
+              {t.lowBalance(pass.remainingUses)}
             </span>
           )}
           {isExpired && (
             <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
               <AlertTriangle className="h-3.5 w-3.5" />
-              已過期 {Math.abs(daysRemaining)} 天
+              {t.expiredDays(Math.abs(daysRemaining))}
             </span>
           )}
           {isExpiringSoon && (
             <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-800 dark:bg-orange-500/20 dark:text-orange-300">
               <AlertTriangle className="h-3.5 w-3.5" />
-              {daysRemaining === 0 ? '今日到期' : `即將到期（剩 ${daysRemaining} 天）`}
+              {daysRemaining === 0 ? t.expiresToday : t.expiringSoon(daysRemaining)}
             </span>
           )}
         </div>
@@ -205,10 +206,10 @@ export const PassCard: React.FC<PassCardProps> = ({
             <div className="flex items-center gap-1.5">
               <InfinityIcon className="h-5 w-5 text-sky-500" />
               <span className="text-base font-extrabold text-slate-900 dark:text-white">
-                無限次通行
+                {t.unlimitedAccess}
               </span>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                （不扣次數）
+                {t.noDeductionHint}
               </span>
             </div>
           ) : (
@@ -217,7 +218,7 @@ export const PassCard: React.FC<PassCardProps> = ({
                 {pass.remainingUses}
               </span>
               <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                / {pass.totalUses} 次
+                / {pass.totalUses} {t.usesUnit}
               </span>
             </div>
           )}
@@ -229,7 +230,7 @@ export const PassCard: React.FC<PassCardProps> = ({
           ) : (
             unitPrice > 0 && (
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                平均 HK${unitPrice} / 次
+                {t.avgPerUse(unitPrice)}
               </span>
             )
           )}
@@ -247,7 +248,7 @@ export const PassCard: React.FC<PassCardProps> = ({
       <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <Calendar className="h-3.5 w-3.5" />
-          到期日：{pass.expiryDate}
+          {t.expiryDateLabel}: {pass.expiryDate}
         </span>
         <span
           className={`font-semibold ${
@@ -259,10 +260,10 @@ export const PassCard: React.FC<PassCardProps> = ({
           }`}
         >
           {isExpired
-            ? `已過期 ${Math.abs(daysRemaining)} 天`
+            ? t.expiredDays(Math.abs(daysRemaining))
             : daysRemaining === 0
-              ? '今日到期'
-              : `還剩 ${daysRemaining} 天`}
+              ? t.expiresToday
+              : t.daysLeft(daysRemaining)}
         </span>
       </div>
 
@@ -276,7 +277,7 @@ export const PassCard: React.FC<PassCardProps> = ({
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-bold text-slate-700 transition active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <Archive className="h-4 w-4" />
-              套票已用完 · 歸檔至歷史套票
+              {t.archiveEmptyBtn}
             </button>
           ) : isUnlimited ? (
             <button
@@ -285,7 +286,7 @@ export const PassCard: React.FC<PassCardProps> = ({
               className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-base font-bold text-white shadow-sm shadow-sky-500/25 transition hover:bg-sky-600 active:scale-[0.98]"
             >
               <CheckCircle2 className="h-5 w-5" />
-              打卡紀錄（不扣次數）
+              {t.checkInUnlimitedBtn}
             </button>
           ) : (
             <button
@@ -294,7 +295,7 @@ export const PassCard: React.FC<PassCardProps> = ({
               className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98] dark:bg-orange-500 dark:hover:bg-orange-400"
             >
               <MinusCircle className="h-5 w-5" />
-              使用套票（打卡扣數）
+              {t.checkInPunchBtn}
             </button>
           )}
         </div>

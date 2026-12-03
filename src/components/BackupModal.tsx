@@ -5,14 +5,18 @@ import {
   CloudOff,
   Copy,
   Download,
+  Globe,
   Link2,
+  Moon,
   RefreshCw,
   RotateCcw,
+  Sun,
   Upload,
   Users,
   X,
 } from 'lucide-react';
-import { AppData } from '../types';
+import { getT } from '../i18n';
+import { AppData, Language } from '../types';
 import { getTodayISO } from '../utils/date';
 import { validateImportedData } from '../utils/storage';
 import { generateSyncId, isValidSyncId } from '../utils/sync';
@@ -20,10 +24,13 @@ import { ConfirmModal } from './ConfirmModal';
 
 interface BackupModalProps {
   data: AppData;
+  lang: Language;
   syncId: string;
   cloudEnabled: boolean;
   syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
   syncError: string | null;
+  onToggleDark: () => void;
+  onChangeLanguage: (lang: Language) => void;
   onChangeSyncId: (newId: string, pushLocalIfEmpty: boolean) => void;
   onForcePushCloud: () => void;
   onImport: (newData: AppData) => void;
@@ -41,16 +48,20 @@ interface PendingConfirm {
 
 export const BackupModal: React.FC<BackupModalProps> = ({
   data,
+  lang,
   syncId,
   cloudEnabled,
   syncStatus,
   syncError,
+  onToggleDark,
+  onChangeLanguage,
   onChangeSyncId,
   onForcePushCloud,
   onImport,
   onResetDemo,
   onClose,
 }) => {
+  const t = getT(lang);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [inputId, setInputId] = useState(syncId);
   const [copiedType, setCopiedType] = useState<'id' | 'link' | null>(null);
@@ -70,21 +81,18 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     e.preventDefault();
     const trimmed = inputId.trim();
     if (!isValidSyncId(trimmed)) {
-      setMessage({
-        type: 'err',
-        text: '共用碼至少要 10 個英文字母或數字（例如：bp-8k2m9x4p7q1z）',
-      });
+      setMessage({ type: 'err', text: t.invalidCodeErr });
       return;
     }
     if (trimmed === syncId) return;
     setPendingConfirm({
-      title: '切換共用碼？',
-      description: `確定要切換至「${trimmed}」？畫面會載入該共用碼底下的套票與紀錄。`,
-      confirmLabel: '確定切換',
+      title: t.confirmSwitchTitle,
+      description: t.confirmSwitchDesc(trimmed),
+      confirmLabel: t.confirmSwitchBtn,
       destructive: false,
       action: () => {
         onChangeSyncId(trimmed, false);
-        setMessage({ type: 'ok', text: `已切換至共用碼：${trimmed}` });
+        setMessage({ type: 'ok', text: t.switchedCodeMsg(trimmed) });
         setPendingConfirm(null);
       },
     });
@@ -92,15 +100,15 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
   const handleCreateNewId = () => {
     setPendingConfirm({
-      title: '開一組新共用碼？',
-      description: '系統會產生一組全新共用碼，並將目前的套票資料上傳至新共用碼。舊共用碼仍會保留在雲端。',
-      confirmLabel: '確定開新碼',
+      title: t.confirmNewCodeTitle,
+      description: t.confirmNewCodeDesc,
+      confirmLabel: t.confirmNewCodeBtn,
       destructive: false,
       action: () => {
         const fresh = generateSyncId();
         setInputId(fresh);
         onChangeSyncId(fresh, true);
-        setMessage({ type: 'ok', text: `已開好新共用碼並儲存到雲端：${fresh}` });
+        setMessage({ type: 'ok', text: t.newCodeCreatedMsg(fresh) });
         setPendingConfirm(null);
       },
     });
@@ -115,7 +123,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     a.download = `boulderpass-backup-${getTodayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setMessage({ type: 'ok', text: '已下載備份檔案！' });
+    setMessage({ type: 'ok', text: t.exportedMsg });
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -126,25 +134,25 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       const parsed = JSON.parse(text);
       const validated = validateImportedData(parsed);
       if (!validated) {
-        setMessage({ type: 'err', text: '檔案格式唔啱，請揀返之前匯出嘅備份檔。' });
+        setMessage({ type: 'err', text: t.invalidFileErr });
         return;
       }
       setPendingConfirm({
-        title: '確定從備份檔還原？',
-        description: `將匯入 ${validated.passes.length} 張套票及 ${validated.logs.length} 筆紀錄，並覆蓋目前的套票資料。`,
-        confirmLabel: '確定還原',
+        title: t.confirmRestoreTitle,
+        description: t.confirmRestoreDesc(validated.passes.length, validated.logs.length),
+        confirmLabel: t.confirmRestoreBtn,
         destructive: true,
         action: () => {
           onImport(validated);
           setMessage({
             type: 'ok',
-            text: `成功還原 ${validated.passes.length} 張套票同 ${validated.logs.length} 筆紀錄！`,
+            text: t.restoredMsg(validated.passes.length, validated.logs.length),
           });
           setPendingConfirm(null);
         },
       });
     } catch {
-      setMessage({ type: 'err', text: '讀取檔案失敗，請確認係咪有效嘅備份檔。' });
+      setMessage({ type: 'err', text: t.readFileErr });
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -152,13 +160,13 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
   const handleRequestResetDemo = () => {
     setPendingConfirm({
-      title: '重設為示範資料？',
-      description: '目前的套票與打卡紀錄會被預設的香港場館示範資料覆蓋，確定繼續？',
-      confirmLabel: '確定重設',
+      title: t.confirmResetTitle,
+      description: t.confirmResetDesc,
+      confirmLabel: t.confirmResetBtn,
       destructive: true,
       action: () => {
         onResetDemo();
-        setMessage({ type: 'ok', text: '已重設為預設香港場館示範資料。' });
+        setMessage({ type: 'ok', text: t.resetDoneMsg });
         setPendingConfirm(null);
       },
     });
@@ -174,15 +182,78 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">分享與同步套票</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">{t.settingsTitle}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="關閉"
+            aria-label={t.close}
             className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
+        </div>
+
+        {/* Appearance & Language */}
+        <div className="mt-4 space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            {t.appearanceSection}
+          </p>
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <Globe className="h-4 w-4 text-slate-400" />
+              {t.languageLabel}
+            </span>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/80 p-1 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => onChangeLanguage('zh')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  lang === 'zh'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                繁體中文
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeLanguage('en')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  lang === 'en'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                English
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {data.darkMode ? (
+                <Moon className="h-4 w-4 text-slate-400" />
+              ) : (
+                <Sun className="h-4 w-4 text-slate-400" />
+              )}
+              {t.darkModeLabel}
+            </span>
+            <button
+              type="button"
+              onClick={onToggleDark}
+              aria-label={t.darkModeLabel}
+              className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition ${
+                data.darkMode ? 'bg-orange-500' : 'bg-slate-300 dark:bg-slate-700'
+              }`}
+            >
+              <span
+                className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-xs transition ${
+                  data.darkMode ? 'translate-x-7' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
         </div>
 
         {/* Share & Sync Section */}
@@ -195,7 +266,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 <CloudOff className="h-4 w-4 shrink-0 text-slate-400" />
               )}
               <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                分享畀朋友一齊 Share / 換機同步
+                {t.shareSyncTitle}
               </span>
             </div>
             <span
@@ -210,17 +281,17 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               }`}
             >
               {!cloudEnabled
-                ? '只存手機'
+                ? t.syncLocalOnly
                 : syncStatus === 'error'
-                  ? '連線失敗'
+                  ? t.syncError
                   : syncStatus === 'syncing'
-                    ? '同步中...'
-                    : '已連線同步'}
+                    ? t.syncing
+                    : t.synced}
             </span>
           </div>
 
           <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            唔使註冊登入！複製下面條<strong>分享連結</strong>傳畀朋友，或者喺另一部手機打開，大家就可以一齊睇到同扣數，即時同步。（請只分享畀信得過嘅爬友）
+            {t.shareDesc}
           </p>
 
           {syncError && (
@@ -229,7 +300,6 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             </p>
           )}
 
-          {/* Current ID display + Copy buttons */}
           <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
             <code className="min-w-0 truncate text-sm font-bold text-orange-600 dark:text-orange-400">
               {syncId}
@@ -240,34 +310,41 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 onClick={() => handleCopy('id')}
                 className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
               >
-                {copiedType === 'id' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedType === 'id' ? '已複製' : '複製碼'}
+                {copiedType === 'id' ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                {copiedType === 'id' ? t.copied : t.copyCode}
               </button>
               <button
                 type="button"
                 onClick={() => handleCopy('link')}
                 className="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300"
               >
-                {copiedType === 'link' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5" />}
-                {copiedType === 'link' ? '已複製' : '分享連結'}
+                {copiedType === 'link' ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                ) : (
+                  <Link2 className="h-3.5 w-3.5" />
+                )}
+                {copiedType === 'link' ? t.copied : t.shareLink}
               </button>
             </div>
           </div>
 
-          {/* Switch Sync ID */}
           <form onSubmit={handleApplySyncId} className="mt-3 flex gap-2">
             <input
               type="text"
               value={inputId}
               onChange={(e) => setInputId(e.target.value)}
-              placeholder="輸入朋友嘅共用碼"
+              placeholder={t.friendCodePlaceholder}
               className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
             <button
               type="submit"
               className="min-h-[42px] shrink-0 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
             >
-              加入
+              {t.joinBtn}
             </button>
           </form>
 
@@ -278,19 +355,19 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              開一組新共用碼
+              {t.newCodeBtn}
             </button>
             {cloudEnabled && (
               <button
                 type="button"
                 onClick={() => {
                   onForcePushCloud();
-                  setMessage({ type: 'ok', text: '已儲存到雲端！' });
+                  setMessage({ type: 'ok', text: t.manualSavedMsg });
                 }}
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
               >
                 <Cloud className="h-3.5 w-3.5" />
-                手動儲存雲端
+                {t.manualSyncBtn}
               </button>
             )}
           </div>
@@ -311,7 +388,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         {/* JSON Backup Section */}
         <div className="mt-4 space-y-2.5">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            下載備份檔案
+            {t.backupSection}
           </p>
           <button
             type="button"
@@ -319,7 +396,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
           >
             <Download className="h-4 w-4" />
-            下載備份（JSON）
+            {t.downloadBackup}
           </button>
 
           <input
@@ -335,7 +412,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
           >
             <Upload className="h-4 w-4" />
-            從備份檔還原
+            {t.restoreBackup}
           </button>
 
           <button
@@ -344,7 +421,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-2 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            重設為香港場館示範資料
+            {t.resetDemo}
           </button>
         </div>
       </div>
@@ -354,6 +431,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           title={pendingConfirm.title}
           description={pendingConfirm.description}
           confirmLabel={pendingConfirm.confirmLabel}
+          cancelLabel={t.cancelBtn}
           destructive={pendingConfirm.destructive}
           onConfirm={pendingConfirm.action}
           onCancel={() => setPendingConfirm(null)}
