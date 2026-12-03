@@ -155,9 +155,10 @@ export function App() {
   }) => {
     if (!checkInTarget) return;
     const target = checkInTarget;
-    const deductCount = Math.max(1, Math.min(target.remainingUses, payload.count));
+    const isUnlimited = target.passType === 'unlimited';
+    const deductCount = isUnlimited ? 0 : Math.max(1, Math.min(target.remainingUses, payload.count));
     const unitPrice =
-      target.totalUses > 0 && target.purchasePrice > 0
+      !isUnlimited && target.totalUses > 0 && target.purchasePrice > 0
         ? Math.round(target.purchasePrice / target.totalUses)
         : 0;
 
@@ -169,7 +170,7 @@ export function App() {
       branch: payload.branch,
       date: payload.date,
       note: payload.note,
-      count: deductCount,
+      count: isUnlimited ? 1 : deductCount,
       unitPrice,
       createdAt: new Date().toISOString(),
     };
@@ -177,7 +178,7 @@ export function App() {
     updateAndSync((prev) => ({
       ...prev,
       passes: prev.passes.map((p) =>
-        p.id === target.id
+        p.id === target.id && p.passType !== 'unlimited'
           ? { ...p, remainingUses: Math.max(0, p.remainingUses - deductCount) }
           : p
       ),
@@ -206,7 +207,7 @@ export function App() {
     updateAndSync((prev) => ({
       ...prev,
       passes: prev.passes.map((p) =>
-        p.id === passId
+        p.id === passId && p.passType !== 'unlimited'
           ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + count) }
           : p
       ),
@@ -243,7 +244,7 @@ export function App() {
       return {
         ...prev,
         passes: prev.passes.map((p) =>
-          p.id === targetLog.passId
+          p.id === targetLog.passId && p.passType !== 'unlimited'
             ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + restoreCount) }
             : p
         ),
@@ -400,7 +401,8 @@ export function App() {
         <div className="fixed right-4 bottom-20 left-4 z-40 mx-auto max-w-lg">
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-900 px-4 py-3 text-white shadow-xl dark:bg-slate-800">
             <span className="text-sm font-medium">
-              已記錄 <strong className="font-bold text-orange-400">{undoState.gymName}</strong> 使用 {undoState.count} 次
+              已記錄 <strong className="font-bold text-orange-400">{undoState.gymName}</strong>{' '}
+              {undoState.count === 0 ? '打卡 1 次' : `使用 ${undoState.count} 次`}
             </span>
             <button
               type="button"

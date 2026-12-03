@@ -1,8 +1,12 @@
+export type PassType = 'punch' | 'unlimited';
+
 export interface BoulderingPass {
   id: string;
+  passType?: PassType; // Defaults to 'punch'
   gymName: string;
   passName: string;
   branches: string[];
+  holderPhone?: string;
   purchaseDate: string; // YYYY-MM-DD
   expiryDate: string;   // YYYY-MM-DD
   totalUses: number;

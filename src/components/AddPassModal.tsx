@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Plus, Tag, X } from 'lucide-react';
+import { Phone, Plus, Tag, X } from 'lucide-react';
 import { HK_GYM_PRESETS } from '../data/presets';
-import { BoulderingPass } from '../types';
+import { BoulderingPass, PassType } from '../types';
 import { addMonthsISO, getTodayISO } from '../utils/date';
 
 interface AddPassModalProps {
@@ -11,18 +11,42 @@ interface AddPassModalProps {
 
 export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) => {
   const today = getTodayISO();
+  const [passType, setPassType] = useState<PassType>('punch');
   const [gymName, setGymName] = useState('');
   const [passName, setPassName] = useState('10次套票');
   const [passNameEdited, setPassNameEdited] = useState(false);
   const [branches, setBranches] = useState<string[]>([]);
   const [branchInput, setBranchInput] = useState('');
+  const [holderPhone, setHolderPhone] = useState('');
   const [purchaseDate, setPurchaseDate] = useState(today);
   const [totalUses, setTotalUses] = useState(10);
   const [purchasePrice, setPurchasePrice] = useState('1800');
   const [expiryDate, setExpiryDate] = useState(addMonthsISO(today, 6));
 
   const priceNum = Number(purchasePrice) || 0;
-  const unitPrice = totalUses > 0 && priceNum > 0 ? Math.round(priceNum / totalUses) : 0;
+  const unitPrice =
+    passType === 'punch' && totalUses > 0 && priceNum > 0
+      ? Math.round(priceNum / totalUses)
+      : 0;
+
+  const handlePassTypeChange = (nextType: PassType) => {
+    setPassType(nextType);
+    if (!passNameEdited) {
+      if (nextType === 'unlimited') {
+        setPassName('月票');
+        setExpiryDate(addMonthsISO(purchaseDate || today, 1));
+      } else {
+        setPassName(`${totalUses}次套票`);
+        setExpiryDate(addMonthsISO(purchaseDate || today, 6));
+      }
+    }
+  };
+
+  const handleSelectPeriodPreset = (label: string, months: number) => {
+    setPassName(label);
+    setPassNameEdited(false);
+    setExpiryDate(addMonthsISO(purchaseDate || today, months));
+  };
 
   const handleSelectPreset = (presetGym: string, presetBranches: string[]) => {
     setGymName(presetGym);
@@ -67,13 +91,15 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
 
     const newPass: BoulderingPass = {
       id: `pass-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      passType,
       gymName: gymName.trim(),
-      passName: passName.trim() || `${totalUses}次套票`,
+      passName: passName.trim() || (passType === 'unlimited' ? '月票' : `${totalUses}次套票`),
       branches: finalBranches,
+      holderPhone: holderPhone.trim() || undefined,
       purchaseDate,
       expiryDate,
-      totalUses,
-      remainingUses: totalUses,
+      totalUses: passType === 'unlimited' ? 0 : totalUses,
+      remainingUses: passType === 'unlimited' ? 0 : totalUses,
       purchasePrice: priceNum,
       archived: false,
       createdAt: new Date().toISOString(),
@@ -104,6 +130,32 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {/* Pass Type Toggle */}
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => handlePassTypeChange('punch')}
+              className={`min-h-[40px] rounded-xl text-sm font-bold transition ${
+                passType === 'punch'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+              }`}
+            >
+              計次套票（逐次扣）
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePassTypeChange('unlimited')}
+              className={`min-h-[40px] rounded-xl text-sm font-bold transition ${
+                passType === 'unlimited'
+                  ? 'bg-white text-orange-600 shadow-xs dark:bg-slate-900 dark:text-orange-400'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+              }`}
+            >
+              月 / 季 / 年票（無限次）
+            </button>
+          </div>
+
           {/* Quick HK Gym Presets */}
           <div>
             <p className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -138,7 +190,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
                 required
                 value={gymName}
                 onChange={(e) => setGymName(e.target.value)}
-                placeholder="例如：Just Climb"
+                placeholder="例如：Just Climb / Crux"
                 className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
@@ -154,10 +206,25 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
                   setPassName(e.target.value);
                   setPassNameEdited(true);
                 }}
-                placeholder="例如：10次套票"
+                placeholder={passType === 'unlimited' ? '例如：月票 / 季票' : '例如：10次套票'}
                 className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
+          </div>
+
+          {/* Holder Phone (for Share Pass) */}
+          <div>
+            <label className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <Phone className="h-4 w-4 text-slate-400" />
+              持票人電話（選填，方便 Share Pass 聯絡）
+            </label>
+            <input
+              type="tel"
+              value={holderPhone}
+              onChange={(e) => setHolderPhone(e.target.value)}
+              placeholder="例如：9123 4567"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
           </div>
 
           {/* Branch Tags */}
@@ -177,7 +244,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
                     handleAddBranch();
                   }
                 }}
-                placeholder="輸入分店後按加入（如：新蒲崗）"
+                placeholder="輸入分店後按加入（如：美孚 / 太子）"
                 className="min-h-[44px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
               <button
@@ -209,38 +276,69 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
             )}
           </div>
 
-          {/* Total Uses & Price */}
+          {/* Total Uses (punch) OR Period Presets (unlimited) + Price */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                總次數 *
-              </label>
-              <div className="mb-2 flex gap-1.5">
-                {[5, 10, 20].map((cnt) => (
-                  <button
-                    key={cnt}
-                    type="button"
-                    onClick={() => handleTotalUsesChange(cnt)}
-                    className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition ${
-                      totalUses === cnt
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
-                  >
-                    {cnt} 次
-                  </button>
-                ))}
+            {passType === 'punch' ? (
+              <div>
+                <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                  總次數 *
+                </label>
+                <div className="mb-2 flex gap-1.5">
+                  {[5, 10, 20].map((cnt) => (
+                    <button
+                      key={cnt}
+                      type="button"
+                      onClick={() => handleTotalUsesChange(cnt)}
+                      className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition ${
+                        totalUses === cnt
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {cnt} 次
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="number"
+                  min={1}
+                  max={999}
+                  required
+                  value={totalUses}
+                  onChange={(e) => handleTotalUsesChange(Number(e.target.value) || 1)}
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
               </div>
-              <input
-                type="number"
-                min={1}
-                max={999}
-                required
-                value={totalUses}
-                onChange={(e) => handleTotalUsesChange(Number(e.target.value) || 1)}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              />
-            </div>
+            ) : (
+              <div>
+                <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                  通行方案快選
+                </label>
+                <div className="flex gap-1.5">
+                  {[
+                    { label: '月票', months: 1 },
+                    { label: '季票', months: 3 },
+                    { label: '年票', months: 12 },
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => handleSelectPeriodPreset(opt.label, opt.months)}
+                      className={`min-h-[44px] flex-1 rounded-xl text-xs font-bold transition ${
+                        passName === opt.label
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  無限次通行，打卡唔會扣減次數
+                </p>
+              </div>
+            )}
 
             <div>
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -254,9 +352,11 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
                 placeholder="1800"
                 className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
-              <p className="mt-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                {unitPrice > 0 ? `平均每次單價：HK$${unitPrice} / 次` : '輸入金額自動計算單價'}
-              </p>
+              {passType === 'punch' && (
+                <p className="mt-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {unitPrice > 0 ? `平均每次單價：HK$${unitPrice} / 次` : '輸入金額自動計算單價'}
+                </p>
+              )}
             </div>
           </div>
 
@@ -264,7 +364,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                購買日期
+                開始 / 購買日期
               </label>
               <input
                 type="date"
@@ -288,6 +388,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
               />
               <div className="mt-1.5 flex gap-1.5">
                 {[
+                  { label: '+1 個月', months: 1 },
                   { label: '+3 個月', months: 3 },
                   { label: '+6 個月', months: 6 },
                   { label: '+1 年', months: 12 },
@@ -296,7 +397,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
                     key={opt.months}
                     type="button"
                     onClick={() => handleQuickExpiry(opt.months)}
-                    className="flex-1 rounded-lg bg-slate-100 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    className="flex-1 rounded-lg bg-slate-100 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     {opt.label}
                   </button>

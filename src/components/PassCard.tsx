@@ -1,5 +1,16 @@
 import React from 'react';
-import { AlertTriangle, Archive, Calendar, MapPin, MinusCircle, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Archive,
+  Calendar,
+  CheckCircle2,
+  Infinity as InfinityIcon,
+  MapPin,
+  MinusCircle,
+  Phone,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { BoulderingPass } from '../types';
 import { getDaysRemaining } from '../utils/date';
 
@@ -18,20 +29,31 @@ export const PassCard: React.FC<PassCardProps> = ({
   onRestore,
   onDelete,
 }) => {
+  const isUnlimited = pass.passType === 'unlimited';
   const daysRemaining = getDaysRemaining(pass.expiryDate);
   const isExpired = daysRemaining < 0;
   const isExpiringSoon = !isExpired && daysRemaining < 14;
-  const isEmpty = pass.remainingUses <= 0;
-  const isLowBalance = !isEmpty && pass.remainingUses < 2;
+  const isEmpty = !isUnlimited && pass.remainingUses <= 0;
+  const isLowBalance = !isUnlimited && !isEmpty && pass.remainingUses < 2;
 
-  const progressPct =
-    pass.totalUses > 0 ? Math.max(0, Math.min(100, (pass.remainingUses / pass.totalUses) * 100)) : 0;
+  // Progress bar calculation
+  let progressPct = 0;
+  if (isUnlimited) {
+    const startMs = new Date(pass.purchaseDate).getTime();
+    const endMs = new Date(pass.expiryDate).getTime();
+    const totalDays = Math.max(1, Math.round((endMs - startMs) / 86400000));
+    progressPct = isExpired ? 0 : Math.max(0, Math.min(100, (daysRemaining / totalDays) * 100));
+  } else {
+    progressPct =
+      pass.totalUses > 0 ? Math.max(0, Math.min(100, (pass.remainingUses / pass.totalUses) * 100)) : 0;
+  }
+
   const unitPrice =
-    pass.totalUses > 0 && pass.purchasePrice > 0
+    !isUnlimited && pass.totalUses > 0 && pass.purchasePrice > 0
       ? Math.round(pass.purchasePrice / pass.totalUses)
       : 0;
 
-  let barColor = 'bg-emerald-500';
+  let barColor = isUnlimited ? 'bg-sky-500' : 'bg-emerald-500';
   if (isEmpty || isExpired) {
     barColor = 'bg-rose-500';
   } else if (isLowBalance || isExpiringSoon) {
@@ -57,23 +79,42 @@ export const PassCard: React.FC<PassCardProps> = ({
             <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
               {pass.gymName}
             </h3>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                isUnlimited
+                  ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
+                  : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
               {pass.passName}
             </span>
           </div>
 
-          {/* Branch Tags */}
-          {pass.branches.length > 0 && (
+          {/* Branch Tags & Holder Phone */}
+          {(pass.branches.length > 0 || pass.holderPhone) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              {pass.branches.map((branch) => (
-                <span
-                  key={branch}
-                  className="rounded-md bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
+              {pass.branches.length > 0 && (
+                <>
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  {pass.branches.map((branch) => (
+                    <span
+                      key={branch}
+                      className="rounded-md bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
+                    >
+                      {branch}
+                    </span>
+                  ))}
+                </>
+              )}
+              {pass.holderPhone && (
+                <a
+                  href={`tel:${pass.holderPhone.replace(/\s+/g, '')}`}
+                  className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                 >
-                  {branch}
-                </span>
-              ))}
+                  <Phone className="h-3 w-3 text-slate-400" />
+                  持票人：{pass.holderPhone}
+                </a>
+              )}
             </div>
           )}
         </div>
@@ -146,18 +187,37 @@ export const PassCard: React.FC<PassCardProps> = ({
       {/* Progress Section */}
       <div className="mt-4">
         <div className="flex items-baseline justify-between">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
-              {pass.remainingUses}
-            </span>
-            <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              / {pass.totalUses} 次
-            </span>
-          </div>
-          {unitPrice > 0 && (
+          {isUnlimited ? (
+            <div className="flex items-center gap-1.5">
+              <InfinityIcon className="h-5 w-5 text-sky-500" />
+              <span className="text-base font-extrabold text-slate-900 dark:text-white">
+                無限次通行
+              </span>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                （不扣次數）
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+                {pass.remainingUses}
+              </span>
+              <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                / {pass.totalUses} 次
+              </span>
+            </div>
+          )}
+
+          {isUnlimited && pass.purchasePrice > 0 ? (
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              平均 HK${unitPrice} / 次
+              HK${pass.purchasePrice}
             </span>
+          ) : (
+            unitPrice > 0 && (
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                平均 HK${unitPrice} / 次
+              </span>
+            )
           )}
         </div>
 
@@ -203,6 +263,15 @@ export const PassCard: React.FC<PassCardProps> = ({
             >
               <Archive className="h-4 w-4" />
               套票已用完 · 歸檔至歷史套票
+            </button>
+          ) : isUnlimited ? (
+            <button
+              type="button"
+              onClick={() => onCheckIn(pass)}
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-base font-bold text-white shadow-sm shadow-sky-500/25 transition hover:bg-sky-600 active:scale-[0.98]"
+            >
+              <CheckCircle2 className="h-5 w-5" />
+              打卡紀錄（不扣次數）
             </button>
           ) : (
             <button

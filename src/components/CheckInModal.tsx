@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { Calendar, Check, MapPin, Minus, Plus, StickyNote, Ticket, X } from 'lucide-react';
+import {
+  Calendar,
+  Check,
+  Infinity as InfinityIcon,
+  MapPin,
+  Minus,
+  Plus,
+  StickyNote,
+  Ticket,
+  X,
+} from 'lucide-react';
 import { BoulderingPass } from '../types';
 import { getTodayISO } from '../utils/date';
 
@@ -10,6 +20,7 @@ interface CheckInModalProps {
 }
 
 export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onClose }) => {
+  const isUnlimited = pass.passType === 'unlimited';
   const [date, setDate] = useState(getTodayISO());
   const [count, setCount] = useState(1);
   const [selectedBranch, setSelectedBranch] = useState<string>(
@@ -28,7 +39,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
     e.preventDefault();
     onConfirm({
       date: date || getTodayISO(),
-      count,
+      count: isUnlimited ? 1 : count,
       branch: selectedBranch.trim() || undefined,
       note: note.trim() || undefined,
     });
@@ -46,7 +57,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-orange-500">
-              打卡扣數 Check-in
+              {isUnlimited ? '攀石打卡紀錄' : '打卡扣數 Check-in'}
             </p>
             <h2 className="mt-0.5 text-xl font-bold text-slate-900 dark:text-white">
               {pass.gymName} · {pass.passName}
@@ -63,55 +74,61 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          {/* Count selector */}
-          <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
-              <Ticket className="h-4 w-4 text-slate-400" />
-              今次扣幾多次（可幫朋友一齊扣）
-            </label>
-            <div className="flex items-center gap-2">
-              <div className="flex flex-1 gap-1.5">
-                {quickCounts.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => handleCountChange(n)}
-                    className={`min-h-[44px] flex-1 rounded-xl text-sm font-bold transition ${
-                      count === n
-                        ? 'bg-orange-500 text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    {n} 次
-                  </button>
-                ))}
-              </div>
+          {isUnlimited ? (
+            <div className="flex items-center gap-2.5 rounded-2xl bg-sky-50 px-3.5 py-3 text-sm font-semibold text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
+              <InfinityIcon className="h-5 w-5 shrink-0 text-sky-500" />
+              此為{pass.passName}（無限次通行），打卡只作紀錄，不會扣減次數。
+            </div>
+          ) : (
+            <div>
+              <label className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
+                <Ticket className="h-4 w-4 text-slate-400" />
+                今次扣幾多次（可幫朋友一齊扣）
+              </label>
+              <div className="flex items-center gap-2">
+                <div className="flex flex-1 gap-1.5">
+                  {quickCounts.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => handleCountChange(n)}
+                      className={`min-h-[44px] flex-1 rounded-xl text-sm font-bold transition ${
+                        count === n
+                          ? 'bg-orange-500 text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {n} 次
+                    </button>
+                  ))}
+                </div>
 
-              <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
-                <button
-                  type="button"
-                  onClick={() => handleCountChange(count - 1)}
-                  disabled={count <= 1}
-                  aria-label="減少次數"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-white disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <span className="w-8 text-center text-base font-extrabold tabular-nums text-slate-900 dark:text-white">
-                  {count}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleCountChange(count + 1)}
-                  disabled={count >= maxCount}
-                  aria-label="增加次數"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-white disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
+                <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => handleCountChange(count - 1)}
+                    disabled={count <= 1}
+                    aria-label="減少次數"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-white disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span className="w-8 text-center text-base font-extrabold tabular-nums text-slate-900 dark:text-white">
+                    {count}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCountChange(count + 1)}
+                    disabled={count >= maxCount}
+                    aria-label="增加次數"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-white disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Date */}
           <div>
@@ -182,10 +199,16 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, onConfirm, onC
           <div className="pt-2">
             <button
               type="submit"
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-md shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98]"
+              className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-base font-bold text-white shadow-md transition active:scale-[0.98] ${
+                isUnlimited
+                  ? 'bg-sky-500 shadow-sky-500/25 hover:bg-sky-600'
+                  : 'bg-orange-500 shadow-orange-500/25 hover:bg-orange-600'
+              }`}
             >
               <Check className="h-5 w-5" />
-              確認打卡（-{count} 次，剩 {pass.remainingUses} → {pass.remainingUses - count} 次）
+              {isUnlimited
+                ? '確認打卡紀錄（不扣次數）'
+                : `確認打卡（-${count} 次，剩 ${pass.remainingUses} → ${pass.remainingUses - count} 次）`}
             </button>
           </div>
         </form>
