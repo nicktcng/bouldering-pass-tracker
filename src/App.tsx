@@ -33,6 +33,7 @@ interface UndoState {
   logId: string;
   passId: string;
   gymName: string;
+  count: number;
 }
 
 export function App() {
@@ -146,9 +147,15 @@ export function App() {
     setActiveTab('dashboard');
   };
 
-  const handleConfirmCheckIn = (payload: { date: string; branch?: string; note?: string }) => {
+  const handleConfirmCheckIn = (payload: {
+    date: string;
+    count: number;
+    branch?: string;
+    note?: string;
+  }) => {
     if (!checkInTarget) return;
     const target = checkInTarget;
+    const deductCount = Math.max(1, Math.min(target.remainingUses, payload.count));
     const unitPrice =
       target.totalUses > 0 && target.purchasePrice > 0
         ? Math.round(target.purchasePrice / target.totalUses)
@@ -162,6 +169,7 @@ export function App() {
       branch: payload.branch,
       date: payload.date,
       note: payload.note,
+      count: deductCount,
       unitPrice,
       createdAt: new Date().toISOString(),
     };
@@ -169,7 +177,9 @@ export function App() {
     updateAndSync((prev) => ({
       ...prev,
       passes: prev.passes.map((p) =>
-        p.id === target.id ? { ...p, remainingUses: Math.max(0, p.remainingUses - 1) } : p
+        p.id === target.id
+          ? { ...p, remainingUses: Math.max(0, p.remainingUses - deductCount) }
+          : p
       ),
       logs: [newLog, ...prev.logs],
     }));
@@ -180,6 +190,7 @@ export function App() {
       logId: newLog.id,
       passId: target.id,
       gymName: target.gymName,
+      count: deductCount,
     });
     undoTimerRef.current = window.setTimeout(() => {
       setUndoState(null);
@@ -188,7 +199,7 @@ export function App() {
 
   const handleUndoCheckIn = () => {
     if (!undoState) return;
-    const { logId, passId } = undoState;
+    const { logId, passId, count } = undoState;
     clearUndoTimer();
     setUndoState(null);
 
@@ -196,7 +207,7 @@ export function App() {
       ...prev,
       passes: prev.passes.map((p) =>
         p.id === passId
-          ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + 1) }
+          ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + count) }
           : p
       ),
       logs: prev.logs.filter((l) => l.id !== logId),
@@ -228,11 +239,12 @@ export function App() {
     updateAndSync((prev) => {
       const targetLog = prev.logs.find((l) => l.id === logId);
       if (!targetLog) return prev;
+      const restoreCount = targetLog.count ?? 1;
       return {
         ...prev,
         passes: prev.passes.map((p) =>
           p.id === targetLog.passId
-            ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + 1) }
+            ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + restoreCount) }
             : p
         ),
         logs: prev.logs.filter((l) => l.id !== logId),
@@ -319,7 +331,7 @@ export function App() {
                 onClick={() => setShowBackupModal(true)}
                 className="text-xs font-semibold text-slate-400 hover:text-orange-500"
               >
-                同步碼：{syncId}
+                共用碼：{syncId}
               </button>
             </div>
 
@@ -388,7 +400,7 @@ export function App() {
         <div className="fixed right-4 bottom-20 left-4 z-40 mx-auto max-w-lg">
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-900 px-4 py-3 text-white shadow-xl dark:bg-slate-800">
             <span className="text-sm font-medium">
-              已記錄 <strong className="font-bold text-orange-400">{undoState.gymName}</strong> 使用 1 次
+              已記錄 <strong className="font-bold text-orange-400">{undoState.gymName}</strong> 使用 {undoState.count} 次
             </span>
             <button
               type="button"

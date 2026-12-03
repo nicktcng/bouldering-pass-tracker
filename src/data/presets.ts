@@ -8,6 +8,7 @@ export interface GymPreset {
 
 export const HK_GYM_PRESETS: GymPreset[] = [
   { gymName: 'Just Climb', branches: ['新蒲崗', '屯門', '石門'] },
+  { gymName: 'Crux', branches: ['太子'] },
   { gymName: 'Verm City', branches: ['鰂魚涌'] },
   { gymName: 'Attic V', branches: ['黃竹坑'] },
   { gymName: 'Campus Climbing', branches: ['荃灣'] },

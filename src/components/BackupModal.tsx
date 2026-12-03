@@ -9,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import { AppData } from '../types';
@@ -61,19 +62,19 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     if (!isValidSyncId(trimmed)) {
       setMessage({
         type: 'err',
-        text: '同步碼需為 10–64 位英文、數字、- 或 _（例如：bp-8k2m9x4p7q1z）',
+        text: '共用碼至少要 10 個英文字母或數字（例如：bp-8k2m9x4p7q1z）',
       });
       return;
     }
     onChangeSyncId(trimmed, false);
-    setMessage({ type: 'ok', text: `已切換至同步碼：${trimmed}` });
+    setMessage({ type: 'ok', text: `已切換至共用碼：${trimmed}` });
   };
 
   const handleCreateNewId = () => {
     const fresh = generateSyncId();
     setInputId(fresh);
     onChangeSyncId(fresh, true);
-    setMessage({ type: 'ok', text: `已產生新同步碼並上傳目前資料：${fresh}` });
+    setMessage({ type: 'ok', text: `已開好新共用碼並儲存到雲端：${fresh}` });
   };
 
   const handleExport = () => {
@@ -85,7 +86,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     a.download = `boulderpass-backup-${getTodayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setMessage({ type: 'ok', text: '已匯出 JSON 備份檔案！' });
+    setMessage({ type: 'ok', text: '已下載備份檔案！' });
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -96,16 +97,16 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       const parsed = JSON.parse(text);
       const validated = validateImportedData(parsed);
       if (!validated) {
-        setMessage({ type: 'err', text: '檔案格式不正確，請選擇有效的備份 JSON。' });
+        setMessage({ type: 'err', text: '檔案格式唔啱，請揀返之前匯出嘅備份檔。' });
         return;
       }
       onImport(validated);
       setMessage({
         type: 'ok',
-        text: `成功匯入 ${validated.passes.length} 張套票及 ${validated.logs.length} 筆紀錄！`,
+        text: `成功還原 ${validated.passes.length} 張套票同 ${validated.logs.length} 筆紀錄！`,
       });
     } catch {
-      setMessage({ type: 'err', text: '無法讀取檔案，請確認是否為有效的 JSON 格式。' });
+      setMessage({ type: 'err', text: '讀取檔案失敗，請確認係咪有效嘅備份檔。' });
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -121,7 +122,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">雲端同步與備份</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">分享與同步套票</h2>
           <button
             type="button"
             onClick={onClose}
@@ -132,17 +133,17 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           </button>
         </div>
 
-        {/* Cloud Sync Section */}
+        {/* Share & Sync Section */}
         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {cloudEnabled ? (
-                <Cloud className="h-4 w-4 text-emerald-500" />
+                <Users className="h-4 w-4 text-orange-500" />
               ) : (
                 <CloudOff className="h-4 w-4 text-slate-400" />
               )}
               <span className="text-sm font-bold text-slate-900 dark:text-white">
-                免登入同步碼（Sync ID）
+                分享畀朋友一齊 Share / 換機同步
               </span>
             </div>
             <span
@@ -157,17 +158,17 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               }`}
             >
               {!cloudEnabled
-                ? '未設 Firebase'
+                ? '只存手機'
                 : syncStatus === 'error'
-                  ? '連線異常'
+                  ? '連線失敗'
                   : syncStatus === 'syncing'
                     ? '同步中...'
-                    : '雲端已連線'}
+                    : '已連線同步'}
             </span>
           </div>
 
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            不需要登入帳號！在另一部手機輸入相同同步碼或打開同步連結，即可即時同步套票與紀錄。
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            唔使註冊登入！複製下面條<strong>分享連結</strong>傳畀朋友，或者喺另一部手機打開，大家就可以一齊睇到同扣數，即時同步。（請只分享畀信得過嘅爬友）
           </p>
 
           {syncError && (
@@ -196,7 +197,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 className="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300"
               >
                 {copiedType === 'link' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5" />}
-                {copiedType === 'link' ? '已複製' : '連結'}
+                {copiedType === 'link' ? '已複製' : '分享連結'}
               </button>
             </div>
           </div>
@@ -207,14 +208,14 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               type="text"
               value={inputId}
               onChange={(e) => setInputId(e.target.value)}
-              placeholder="輸入朋友或另一部機的同步碼"
+              placeholder="輸入朋友嘅共用碼"
               className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
             <button
               type="submit"
               className="min-h-[42px] rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
             >
-              套用
+              加入
             </button>
           </form>
 
@@ -225,19 +226,19 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              產生新同步碼
+              開一組新共用碼
             </button>
             {cloudEnabled && (
               <button
                 type="button"
                 onClick={() => {
                   onForcePushCloud();
-                  setMessage({ type: 'ok', text: '已將目前資料手動同步至雲端！' });
+                  setMessage({ type: 'ok', text: '已儲存到雲端！' });
                 }}
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
               >
                 <Cloud className="h-3.5 w-3.5" />
-                立即上傳雲端
+                手動儲存雲端
               </button>
             )}
           </div>
@@ -258,7 +259,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         {/* JSON Backup Section */}
         <div className="mt-4 space-y-2.5">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            本機 JSON 檔案備份
+            下載備份檔案
           </p>
           <button
             type="button"
@@ -266,7 +267,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
           >
             <Download className="h-4 w-4" />
-            匯出 JSON 備份
+            下載備份（JSON）
           </button>
 
           <input
@@ -282,7 +283,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
           >
             <Upload className="h-4 w-4" />
-            匯入 JSON 還原
+            從備份檔還原
           </button>
 
           <button

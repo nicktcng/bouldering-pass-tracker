@@ -16,21 +16,27 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
     return b.createdAt.localeCompare(a.createdAt);
   });
 
-  const thisMonthCount = logs.filter((l) => isSameMonth(l.date, today)).length;
+  const thisMonthCount = logs
+    .filter((l) => isSameMonth(l.date, today))
+    .reduce((sum, l) => sum + (l.count ?? 1), 0);
 
-  // Most visited gym
+  // Most visited gym (weighted by session/visit or total uses)
   const gymCounts = logs.reduce<Record<string, number>>((acc, log) => {
-    acc[log.gymName] = (acc[log.gymName] || 0) + 1;
+    acc[log.gymName] = (acc[log.gymName] || 0) + (log.count ?? 1);
     return acc;
   }, {});
   const topGym =
     Object.entries(gymCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—';
 
-  // Average cost per climb (only counting logs with unitPrice > 0)
+  // Average cost per climb (weighted by count)
   const pricedLogs = logs.filter((l) => l.unitPrice > 0);
+  const totalPricedCount = pricedLogs.reduce((sum, l) => sum + (l.count ?? 1), 0);
   const avgCost =
-    pricedLogs.length > 0
-      ? Math.round(pricedLogs.reduce((sum, l) => sum + l.unitPrice, 0) / pricedLogs.length)
+    totalPricedCount > 0
+      ? Math.round(
+          pricedLogs.reduce((sum, l) => sum + l.unitPrice * (l.count ?? 1), 0) /
+            totalPricedCount
+        )
       : 0;
 
   return (
@@ -40,7 +46,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
         <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
             <Flame className="h-3.5 w-3.5 text-orange-500" />
-            本月攀石
+            本月扣數
           </div>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
             {thisMonthCount}
@@ -80,59 +86,67 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ logs, onDeleteLog }) =
         {sortedLogs.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center dark:border-slate-800 dark:bg-slate-900/40">
             <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              暫時未有攀石紀錄，去首頁點擊「使用 1 次」打卡吧！
+              暫時未有攀石紀錄，去首頁點擊「使用套票」打卡吧！
             </p>
           </div>
         ) : (
           <div className="space-y-2.5">
-            {sortedLogs.map((log) => (
-              <div
-                key={log.id}
-                className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {log.date}
-                    </span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {log.passName}
-                    </span>
-                    {log.unitPrice > 0 && (
-                      <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                        HK${log.unitPrice}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <span className="text-base font-bold text-slate-900 dark:text-white">
-                      {log.gymName}
-                    </span>
-                    {log.branch && (
-                      <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
-                        <MapPin className="h-3 w-3" />
-                        {log.branch}
-                      </span>
-                    )}
-                  </div>
-
-                  {log.note && (
-                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{log.note}</p>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onDeleteLog(log.id)}
-                  title="刪除紀錄並補回 1 次套票餘額"
-                  className="shrink-0 rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
+            {sortedLogs.map((log) => {
+              const usedCount = log.count ?? 1;
+              return (
+                <div
+                  key={log.id}
+                  className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
                 >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        <Calendar className="h-3.5 w-3.5" />
+                        {log.date}
+                      </span>
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {log.passName}
+                      </span>
+                      {usedCount > 1 && (
+                        <span className="rounded-md bg-orange-500/15 px-2 py-0.5 text-xs font-bold text-orange-600 dark:text-orange-400">
+                          -{usedCount} 次
+                        </span>
+                      )}
+                      {log.unitPrice > 0 && (
+                        <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                          HK${log.unitPrice * usedCount}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <span className="text-base font-bold text-slate-900 dark:text-white">
+                        {log.gymName}
+                      </span>
+                      {log.branch && (
+                        <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
+                          <MapPin className="h-3 w-3" />
+                          {log.branch}
+                        </span>
+                      )}
+                    </div>
+
+                    {log.note && (
+                      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{log.note}</p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onDeleteLog(log.id)}
+                    title={`刪除紀錄並補回 ${usedCount} 次套票餘額`}
+                    className="shrink-0 rounded-xl p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

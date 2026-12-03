@@ -20,6 +20,7 @@ export interface CheckInLog {
   branch?: string;
   date: string; // YYYY-MM-DD
   note?: string;
+  count?: number; // Defaults to 1 when omitted
   unitPrice: number;
   createdAt: string;
 }

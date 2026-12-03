@@ -211,7 +211,7 @@ export const PassCard: React.FC<PassCardProps> = ({
               className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98] dark:bg-orange-500 dark:hover:bg-orange-400"
             >
               <MinusCircle className="h-5 w-5" />
-              使用 1 次（-1）
+              使用套票（打卡扣數）
             </button>
           )}
         </div>
