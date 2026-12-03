@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check, Phone, Plus, Tag, X } from 'lucide-react';
 import { HK_GYM_PRESETS } from '../data/presets';
 import { BoulderingPass, PassType } from '../types';
-import { addMonthsISO, getTodayISO } from '../utils/date';
+import { addDaysISO, addMonthsISO, getTodayISO } from '../utils/date';
 
 interface AddPassModalProps {
   initialPass?: BoulderingPass | null;
@@ -53,10 +53,18 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
     }
   };
 
-  const handleSelectPeriodPreset = (label: string, months: number) => {
+  const handleSelectPeriodPreset = (
+    label: string,
+    duration: { months?: number; days?: number }
+  ) => {
+    const base = purchaseDate || today;
     setPassName(label);
     setPassNameEdited(false);
-    setExpiryDate(addMonthsISO(purchaseDate || today, months));
+    if (duration.days) {
+      setExpiryDate(addDaysISO(base, duration.days));
+    } else if (duration.months) {
+      setExpiryDate(addMonthsISO(base, duration.months));
+    }
   };
 
   const handleSelectPreset = (presetGym: string, presetBranches: string[]) => {
@@ -164,7 +172,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                   : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
               }`}
             >
-              計次套票（逐次扣）
+              計次套票
             </button>
             <button
               type="button"
@@ -175,7 +183,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                   : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
               }`}
             >
-              月 / 季 / 年票（無限次）
+              無限次通行
             </button>
           </div>
 
@@ -229,7 +237,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                   setPassName(e.target.value);
                   setPassNameEdited(true);
                 }}
-                placeholder={passType === 'unlimited' ? '例如：月票 / 季票' : '例如：10次套票'}
+                placeholder={passType === 'unlimited' ? '例如：月票 / Week Pass' : '例如：10次套票'}
                 className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
@@ -354,17 +362,19 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                 <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   通行方案快選
                 </label>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {[
+                    { label: 'Week Pass', days: 7 },
                     { label: '月票', months: 1 },
                     { label: '季票', months: 3 },
+                    { label: '半年票', months: 6 },
                     { label: '年票', months: 12 },
                   ].map((opt) => (
                     <button
                       key={opt.label}
                       type="button"
-                      onClick={() => handleSelectPeriodPreset(opt.label, opt.months)}
-                      className={`min-h-[44px] flex-1 rounded-xl text-xs font-bold transition ${
+                      onClick={() => handleSelectPeriodPreset(opt.label, opt)}
+                      className={`min-h-[38px] rounded-xl px-2.5 text-xs font-bold transition ${
                         passName === opt.label
                           ? 'bg-orange-500 text-white'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
@@ -375,7 +385,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, 
                   ))}
                 </div>
                 <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  無限次通行，打卡唔會扣減次數
+                  限期內任爬，打卡唔會扣減次數
                 </p>
               </div>
             )}
