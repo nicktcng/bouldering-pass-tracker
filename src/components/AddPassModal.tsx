@@ -1,27 +1,38 @@
 import React, { useState } from 'react';
-import { Phone, Plus, Tag, X } from 'lucide-react';
+import { Check, Phone, Plus, Tag, X } from 'lucide-react';
 import { HK_GYM_PRESETS } from '../data/presets';
 import { BoulderingPass, PassType } from '../types';
 import { addMonthsISO, getTodayISO } from '../utils/date';
 
 interface AddPassModalProps {
+  initialPass?: BoulderingPass | null;
   onAdd: (pass: BoulderingPass) => void;
   onClose: () => void;
 }
 
-export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) => {
+export const AddPassModal: React.FC<AddPassModalProps> = ({ initialPass, onAdd, onClose }) => {
+  const isEditing = Boolean(initialPass);
   const today = getTodayISO();
-  const [passType, setPassType] = useState<PassType>('punch');
-  const [gymName, setGymName] = useState('');
-  const [passName, setPassName] = useState('10次套票');
-  const [passNameEdited, setPassNameEdited] = useState(false);
-  const [branches, setBranches] = useState<string[]>([]);
+  const [passType, setPassType] = useState<PassType>(initialPass?.passType ?? 'punch');
+  const [gymName, setGymName] = useState(initialPass?.gymName ?? '');
+  const [passName, setPassName] = useState(initialPass?.passName ?? '10次套票');
+  const [passNameEdited, setPassNameEdited] = useState(isEditing);
+  const [branches, setBranches] = useState<string[]>(initialPass?.branches ?? []);
   const [branchInput, setBranchInput] = useState('');
-  const [holderPhone, setHolderPhone] = useState('');
-  const [purchaseDate, setPurchaseDate] = useState(today);
-  const [totalUses, setTotalUses] = useState(10);
-  const [purchasePrice, setPurchasePrice] = useState('1800');
-  const [expiryDate, setExpiryDate] = useState(addMonthsISO(today, 6));
+  const [holderPhone, setHolderPhone] = useState(initialPass?.holderPhone ?? '');
+  const [purchaseDate, setPurchaseDate] = useState(initialPass?.purchaseDate ?? today);
+  const [totalUses, setTotalUses] = useState(
+    initialPass?.totalUses && initialPass.totalUses > 0 ? initialPass.totalUses : 10
+  );
+  const [remainingUses, setRemainingUses] = useState(
+    initialPass ? initialPass.remainingUses : 10
+  );
+  const [purchasePrice, setPurchasePrice] = useState(
+    initialPass ? String(initialPass.purchasePrice) : '1800'
+  );
+  const [expiryDate, setExpiryDate] = useState(
+    initialPass?.expiryDate ?? addMonthsISO(today, 6)
+  );
 
   const priceNum = Number(purchasePrice) || 0;
   const unitPrice =
@@ -56,6 +67,11 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
   const handleTotalUsesChange = (val: number) => {
     const safeVal = Math.max(1, val);
     setTotalUses(safeVal);
+    if (!isEditing) {
+      setRemainingUses(safeVal);
+    } else {
+      setRemainingUses((prev) => Math.min(safeVal, prev));
+    }
     if (!passNameEdited) {
       setPassName(`${safeVal}次套票`);
     }
@@ -89,8 +105,8 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
         ? [...branches, pendingBranch]
         : branches;
 
-    const newPass: BoulderingPass = {
-      id: `pass-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    const savedPass: BoulderingPass = {
+      id: initialPass?.id ?? `pass-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       passType,
       gymName: gymName.trim(),
       passName: passName.trim() || (passType === 'unlimited' ? '月票' : `${totalUses}次套票`),
@@ -99,13 +115,18 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
       purchaseDate,
       expiryDate,
       totalUses: passType === 'unlimited' ? 0 : totalUses,
-      remainingUses: passType === 'unlimited' ? 0 : totalUses,
+      remainingUses:
+        passType === 'unlimited'
+          ? 0
+          : isEditing
+            ? Math.max(0, Math.min(totalUses, remainingUses))
+            : totalUses,
       purchasePrice: priceNum,
-      archived: false,
-      createdAt: new Date().toISOString(),
+      archived: initialPass?.archived ?? false,
+      createdAt: initialPass?.createdAt ?? new Date().toISOString(),
     };
 
-    onAdd(newPass);
+    onAdd(savedPass);
   };
 
   return (
@@ -118,7 +139,9 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">新增攀石套票</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            {isEditing ? '編輯套票' : '新增攀石套票'}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -308,6 +331,23 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
                   onChange={(e) => handleTotalUsesChange(Number(e.target.value) || 1)}
                   className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
+                {isEditing && (
+                  <div className="mt-2">
+                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      目前剩餘次數
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={totalUses}
+                      value={remainingUses}
+                      onChange={(e) =>
+                        setRemainingUses(Math.max(0, Math.min(totalUses, Number(e.target.value) || 0)))
+                      }
+                      className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    />
+                  </div>
+                )}
               </div>
             ) : (
               <div>
@@ -411,8 +451,8 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) =>
               type="submit"
               className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-md shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98]"
             >
-              <Plus className="h-5 w-5" />
-              儲存新套票
+              {isEditing ? <Check className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
+              {isEditing ? '儲存修改' : '儲存新套票'}
             </button>
           </div>
         </form>

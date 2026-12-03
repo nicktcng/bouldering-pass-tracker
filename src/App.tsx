@@ -43,6 +43,7 @@ export function App() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [checkInTarget, setCheckInTarget] = useState<BoulderingPass | null>(null);
+  const [editingPass, setEditingPass] = useState<BoulderingPass | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showBackupModal, setShowBackupModal] = useState(false);
   const [undoState, setUndoState] = useState<UndoState | null>(null);
@@ -138,12 +139,18 @@ export function App() {
     }
   };
 
-  const handleAddPass = (newPass: BoulderingPass) => {
-    updateAndSync((prev) => ({
-      ...prev,
-      passes: [newPass, ...prev.passes],
-    }));
+  const handleSavePass = (savedPass: BoulderingPass) => {
+    updateAndSync((prev) => {
+      const exists = prev.passes.some((p) => p.id === savedPass.id);
+      return {
+        ...prev,
+        passes: exists
+          ? prev.passes.map((p) => (p.id === savedPass.id ? savedPass : p))
+          : [savedPass, ...prev.passes],
+      };
+    });
     setShowAddModal(false);
+    setEditingPass(null);
     setActiveTab('dashboard');
   };
 
@@ -357,6 +364,7 @@ export function App() {
                     key={pass.id}
                     pass={pass}
                     onCheckIn={(p) => setCheckInTarget(p)}
+                    onEdit={(p) => setEditingPass(p)}
                     onArchive={handleArchivePass}
                   />
                 ))}
@@ -469,8 +477,15 @@ export function App() {
         />
       )}
 
-      {showAddModal && (
-        <AddPassModal onAdd={handleAddPass} onClose={() => setShowAddModal(false)} />
+      {(showAddModal || editingPass) && (
+        <AddPassModal
+          initialPass={editingPass}
+          onAdd={handleSavePass}
+          onClose={() => {
+            setShowAddModal(false);
+            setEditingPass(null);
+          }}
+        />
       )}
 
       {showBackupModal && (

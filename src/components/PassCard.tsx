@@ -7,6 +7,7 @@ import {
   Infinity as InfinityIcon,
   MapPin,
   MinusCircle,
+  Pencil,
   Phone,
   RotateCcw,
   Trash2,
@@ -17,6 +18,7 @@ import { getDaysRemaining } from '../utils/date';
 interface PassCardProps {
   pass: BoulderingPass;
   onCheckIn?: (pass: BoulderingPass) => void;
+  onEdit?: (pass: BoulderingPass) => void;
   onArchive?: (passId: string) => void;
   onRestore?: (passId: string) => void;
   onDelete?: (passId: string) => void;
@@ -25,6 +27,7 @@ interface PassCardProps {
 export const PassCard: React.FC<PassCardProps> = ({
   pass,
   onCheckIn,
+  onEdit,
   onArchive,
   onRestore,
   onDelete,
@@ -121,6 +124,17 @@ export const PassCard: React.FC<PassCardProps> = ({
 
         {/* Action icons */}
         <div className="flex items-center gap-1">
+          {!pass.archived && onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(pass)}
+              title="編輯套票"
+              aria-label="編輯套票"
+              className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+          )}
           {!pass.archived && onArchive && (
             <button
               type="button"
