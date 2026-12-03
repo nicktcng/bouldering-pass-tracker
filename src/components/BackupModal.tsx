@@ -1,24 +1,20 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Check,
   Cloud,
   CloudOff,
   Copy,
-  Download,
   Globe,
   Link2,
   Moon,
   RefreshCw,
   RotateCcw,
   Sun,
-  Upload,
   Users,
   X,
 } from 'lucide-react';
 import { getT } from '../i18n';
 import { AppData, Language } from '../types';
-import { getTodayISO } from '../utils/date';
-import { validateImportedData } from '../utils/storage';
 import { generateSyncId, isValidSyncId } from '../utils/sync';
 import { ConfirmModal } from './ConfirmModal';
 
@@ -33,7 +29,6 @@ interface BackupModalProps {
   onChangeLanguage: (lang: Language) => void;
   onChangeSyncId: (newId: string, pushLocalIfEmpty: boolean) => void;
   onForcePushCloud: () => void;
-  onImport: (newData: AppData) => void;
   onResetDemo: () => void;
   onClose: () => void;
 }
@@ -57,12 +52,10 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   onChangeLanguage,
   onChangeSyncId,
   onForcePushCloud,
-  onImport,
   onResetDemo,
   onClose,
 }) => {
   const t = getT(lang);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [inputId, setInputId] = useState(syncId);
   const [copiedType, setCopiedType] = useState<'id' | 'link' | null>(null);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -112,50 +105,6 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         setPendingConfirm(null);
       },
     });
-  };
-
-  const handleExport = () => {
-    const json = JSON.stringify(data, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `boulderpass-backup-${getTodayISO()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setMessage({ type: 'ok', text: t.exportedMsg });
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      const validated = validateImportedData(parsed);
-      if (!validated) {
-        setMessage({ type: 'err', text: t.invalidFileErr });
-        return;
-      }
-      setPendingConfirm({
-        title: t.confirmRestoreTitle,
-        description: t.confirmRestoreDesc(validated.passes.length, validated.logs.length),
-        confirmLabel: t.confirmRestoreBtn,
-        destructive: true,
-        action: () => {
-          onImport(validated);
-          setMessage({
-            type: 'ok',
-            text: t.restoredMsg(validated.passes.length, validated.logs.length),
-          });
-          setPendingConfirm(null);
-        },
-      });
-    } catch {
-      setMessage({ type: 'err', text: t.readFileErr });
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
   };
 
   const handleRequestResetDemo = () => {
@@ -385,36 +334,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           </div>
         )}
 
-        {/* JSON Backup Section */}
-        <div className="mt-4 space-y-2.5">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            {t.backupSection}
-          </p>
-          <button
-            type="button"
-            onClick={handleExport}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
-          >
-            <Download className="h-4 w-4" />
-            {t.downloadBackup}
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
-          >
-            <Upload className="h-4 w-4" />
-            {t.restoreBackup}
-          </button>
-
+        <div className="mt-4">
           <button
             type="button"
             onClick={handleRequestResetDemo}

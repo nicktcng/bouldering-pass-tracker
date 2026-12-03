@@ -561,12 +561,6 @@ export function App() {
           onChangeLanguage={handleChangeLanguage}
           onChangeSyncId={handleChangeSyncId}
           onForcePushCloud={() => syncToCloud(data.passes, data.logs)}
-          onImport={(imported) =>
-            updateAndSync((prev) => ({
-              ...imported,
-              language: prev.language ?? imported.language,
-            }))
-          }
           onResetDemo={() =>
             updateAndSync((prev) => ({
               ...createInitialData(),
