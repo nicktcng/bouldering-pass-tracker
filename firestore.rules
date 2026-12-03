@@ -1,0 +1,96 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: workspaces
+    // Document ID: {syncId} (high-entropy string, 10-64 characters)
+    // Access Model: No Firebase Auth; knowledge of the high-entropy syncId
+    //               grants get/create/update access. Listing and deletion
+    //               are strictly denied.
+    // Fields:
+    //   - passes: list (required, max 200 items) - array of BoulderingPass objects
+    //   - logs: list (required, max 2000 items) - array of CheckInLog objects
+    //   - updatedAt: string (required, 10-64 chars) - ISO 8601 timestamp string
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Validate that the syncId is a high-entropy string within bounds
+    function isValidSyncId(syncId) {
+      return syncId is string &&
+             syncId.size() >= 10 &&
+             syncId.size() <= 64;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that a list is a list and enforces size limits
+    function isValidList(listData, maxSize) {
+      return listData is list && listData.size() <= maxSize;
+    }
+
+    // Validate string length
+    function validStringLength(val, minLen, maxLen) {
+      return val is string &&
+             val.size() >= minLen &&
+             val.size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in both create and update)
+    // ===============================================================
+
+    function isValidWorkspace(data) {
+      return hasRequiredFields(['passes', 'logs', 'updatedAt']) &&
+             hasOnlyAllowedFields(['passes', 'logs', 'updatedAt']) &&
+             isValidList(data.passes, 200) &&
+             isValidList(data.logs, 2000) &&
+             validStringLength(data.updatedAt, 10, 64);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /workspaces/{syncId} {
+      // Allow direct document fetch only when syncId meets length bounds
+      allow get: if isValidSyncId(syncId);
+
+      // Deny collection queries / enumeration of sync IDs
+      allow list: if false;
+
+      // Validate schema, types, and size bounds on both create and update
+      allow create: if isValidSyncId(syncId) && isValidWorkspace(request.resource.data);
+      allow update: if isValidSyncId(syncId) && isValidWorkspace(request.resource.data);
+
+      // Deny document deletion
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

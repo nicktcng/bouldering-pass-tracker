@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Archive,
-  Database,
+  Cloud,
+  CloudOff,
   History,
   LayoutGrid,
   Moon,
@@ -16,8 +17,15 @@ import { CheckInModal } from './components/CheckInModal';
 import { HistoryView } from './components/HistoryView';
 import { PassCard } from './components/PassCard';
 import { createInitialData } from './data/presets';
+import { isFirebaseConfigured } from './firebase';
 import { AppData, BoulderingPass, CheckInLog } from './types';
 import { loadAppData, saveAppData } from './utils/storage';
+import {
+  getInitialSyncId,
+  persistSyncId,
+  pushWorkspaceToCloud,
+  subscribeWorkspace,
+} from './utils/sync';
 
 type Tab = 'dashboard' | 'history' | 'archive';
 
@@ -29,6 +37,9 @@ interface UndoState {
 
 export function App() {
   const [data, setData] = useState<AppData>(() => loadAppData());
+  const [syncId, setSyncId] = useState<string>(() => getInitialSyncId());
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [checkInTarget, setCheckInTarget] = useState<BoulderingPass | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -44,6 +55,66 @@ export function App() {
     document.documentElement.classList.toggle('dark', data.darkMode);
   }, [data.darkMode]);
 
+  useEffect(() => {
+    if (!isFirebaseConfigured) {
+      setSyncStatus('idle');
+      return;
+    }
+
+    setSyncStatus('syncing');
+    setSyncError(null);
+    const unsub = subscribeWorkspace(
+      syncId,
+      (cloudData, exists) => {
+        setSyncStatus('synced');
+        setSyncError(null);
+        if (exists && cloudData) {
+          setData((prev) => ({
+            ...prev,
+            passes: cloudData.passes,
+            logs: cloudData.logs,
+          }));
+        }
+      },
+      (err) => {
+        setSyncStatus('error');
+        setSyncError(err.message);
+      }
+    );
+
+    return () => {
+      unsub?.();
+    };
+  }, [syncId]);
+
+  const syncToCloud = useCallback(
+    (passes: BoulderingPass[], logs: CheckInLog[]) => {
+      if (!isFirebaseConfigured) return;
+      setSyncStatus('syncing');
+      pushWorkspaceToCloud(syncId, passes, logs)
+        .then(() => {
+          setSyncStatus('synced');
+          setSyncError(null);
+        })
+        .catch((err: Error) => {
+          setSyncStatus('error');
+          setSyncError(err.message);
+        });
+    },
+    [syncId]
+  );
+
+  const updateAndSync = useCallback(
+    (updater: (prev: AppData) => AppData) => {
+      setData((prev) => {
+        const next = updater(prev);
+        syncToCloud(next.passes, next.logs);
+        return next;
+      });
+    },
+    [syncToCloud]
+  );
+
   const clearUndoTimer = () => {
     if (undoTimerRef.current !== null) {
       window.clearTimeout(undoTimerRef.current);
@@ -55,8 +126,19 @@ export function App() {
     setData((prev) => ({ ...prev, darkMode: !prev.darkMode }));
   };
 
+  const handleChangeSyncId = (newId: string, pushLocalIfEmpty: boolean) => {
+    persistSyncId(newId);
+    setSyncId(newId);
+    if (pushLocalIfEmpty && isFirebaseConfigured) {
+      pushWorkspaceToCloud(newId, data.passes, data.logs).catch((err: Error) => {
+        setSyncStatus('error');
+        setSyncError(err.message);
+      });
+    }
+  };
+
   const handleAddPass = (newPass: BoulderingPass) => {
-    setData((prev) => ({
+    updateAndSync((prev) => ({
       ...prev,
       passes: [newPass, ...prev.passes],
     }));
@@ -84,7 +166,7 @@ export function App() {
       createdAt: new Date().toISOString(),
     };
 
-    setData((prev) => ({
+    updateAndSync((prev) => ({
       ...prev,
       passes: prev.passes.map((p) =>
         p.id === target.id ? { ...p, remainingUses: Math.max(0, p.remainingUses - 1) } : p
@@ -110,7 +192,7 @@ export function App() {
     clearUndoTimer();
     setUndoState(null);
 
-    setData((prev) => ({
+    updateAndSync((prev) => ({
       ...prev,
       passes: prev.passes.map((p) =>
         p.id === passId
@@ -122,28 +204,28 @@ export function App() {
   };
 
   const handleArchivePass = (passId: string) => {
-    setData((prev) => ({
+    updateAndSync((prev) => ({
       ...prev,
       passes: prev.passes.map((p) => (p.id === passId ? { ...p, archived: true } : p)),
     }));
   };
 
   const handleRestorePass = (passId: string) => {
-    setData((prev) => ({
+    updateAndSync((prev) => ({
       ...prev,
       passes: prev.passes.map((p) => (p.id === passId ? { ...p, archived: false } : p)),
     }));
   };
 
   const handleDeletePass = (passId: string) => {
-    setData((prev) => ({
+    updateAndSync((prev) => ({
       ...prev,
       passes: prev.passes.filter((p) => p.id !== passId),
     }));
   };
 
   const handleDeleteLog = (logId: string) => {
-    setData((prev) => {
+    updateAndSync((prev) => {
       const targetLog = prev.logs.find((l) => l.id === logId);
       if (!targetLog) return prev;
       return {
@@ -193,10 +275,23 @@ export function App() {
             <button
               type="button"
               onClick={() => setShowBackupModal(true)}
-              aria-label="資料備份與還原"
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              aria-label="雲端同步與資料備份"
+              title={`同步碼: ${syncId}`}
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              <Database className="h-5 w-5" />
+              {isFirebaseConfigured ? (
+                <Cloud
+                  className={`h-5 w-5 ${
+                    syncStatus === 'error'
+                      ? 'text-rose-500'
+                      : syncStatus === 'syncing'
+                        ? 'text-amber-500'
+                        : 'text-emerald-500'
+                  }`}
+                />
+              ) : (
+                <CloudOff className="h-5 w-5" />
+              )}
             </button>
 
             <button
@@ -219,6 +314,13 @@ export function App() {
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 使用中套票（{activePasses.length}）
               </h2>
+              <button
+                type="button"
+                onClick={() => setShowBackupModal(true)}
+                className="text-xs font-semibold text-slate-400 hover:text-orange-500"
+              >
+                同步碼：{syncId}
+              </button>
             </div>
 
             {activePasses.length === 0 ? (
@@ -360,8 +462,14 @@ export function App() {
       {showBackupModal && (
         <BackupModal
           data={data}
-          onImport={(imported) => setData(imported)}
-          onResetDemo={() => setData(createInitialData())}
+          syncId={syncId}
+          cloudEnabled={isFirebaseConfigured}
+          syncStatus={syncStatus}
+          syncError={syncError}
+          onChangeSyncId={handleChangeSyncId}
+          onForcePushCloud={() => syncToCloud(data.passes, data.logs)}
+          onImport={(imported) => updateAndSync(() => imported)}
+          onResetDemo={() => updateAndSync(() => createInitialData())}
           onClose={() => setShowBackupModal(false)}
         />
       )}
