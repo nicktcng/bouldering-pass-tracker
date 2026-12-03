@@ -58,11 +58,15 @@ export async function pushWorkspaceToCloud(
 ): Promise<void> {
   if (!db || !isValidSyncId(syncId)) return;
   const ref = doc(db, 'workspaces', syncId);
-  await setDoc(ref, {
-    passes,
-    logs,
-    updatedAt: new Date().toISOString(),
-  });
+  // Firestore rejects `undefined` values inside nested objects; strip them cleanly.
+  const payload = JSON.parse(
+    JSON.stringify({
+      passes,
+      logs,
+      updatedAt: new Date().toISOString(),
+    })
+  );
+  await setDoc(ref, payload);
 }
 
 export async function fetchWorkspaceFromCloud(
