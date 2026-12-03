@@ -56,7 +56,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   onClose,
 }) => {
   const t = getT(lang);
-  const [inputId, setInputId] = useState(syncId);
+  const [inputId, setInputId] = useState('');
   const [copiedType, setCopiedType] = useState<'id' | 'link' | null>(null);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
@@ -85,6 +85,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       destructive: false,
       action: () => {
         onChangeSyncId(trimmed, false);
+        setInputId('');
         setMessage({ type: 'ok', text: t.switchedCodeMsg(trimmed) });
         setPendingConfirm(null);
       },
@@ -99,7 +100,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       destructive: false,
       action: () => {
         const fresh = generateSyncId();
-        setInputId(fresh);
+        setInputId('');
         onChangeSyncId(fresh, true);
         setMessage({ type: 'ok', text: t.newCodeCreatedMsg(fresh) });
         setPendingConfirm(null);
@@ -281,20 +282,25 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             </div>
           </div>
 
-          <form onSubmit={handleApplySyncId} className="mt-3 flex gap-2">
-            <input
-              type="text"
-              value={inputId}
-              onChange={(e) => setInputId(e.target.value)}
-              placeholder={t.friendCodePlaceholder}
-              className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            />
-            <button
-              type="submit"
-              className="min-h-[42px] shrink-0 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
-            >
-              {t.joinBtn}
-            </button>
+          <form onSubmit={handleApplySyncId} className="mt-3">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              {t.joinCodeLabel}
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={inputId}
+                onChange={(e) => setInputId(e.target.value)}
+                placeholder={t.friendCodePlaceholder}
+                className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              />
+              <button
+                type="submit"
+                className="min-h-[42px] shrink-0 rounded-xl bg-slate-900 px-3.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
+              >
+                {t.joinBtn}
+              </button>
+            </div>
           </form>
 
           <div className="mt-2.5 flex gap-2">
