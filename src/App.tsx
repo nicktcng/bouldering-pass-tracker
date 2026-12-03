@@ -1,0 +1,372 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Archive,
+  Database,
+  History,
+  LayoutGrid,
+  Moon,
+  Mountain,
+  Plus,
+  RotateCcw,
+  Sun,
+} from 'lucide-react';
+import { AddPassModal } from './components/AddPassModal';
+import { BackupModal } from './components/BackupModal';
+import { CheckInModal } from './components/CheckInModal';
+import { HistoryView } from './components/HistoryView';
+import { PassCard } from './components/PassCard';
+import { createInitialData } from './data/presets';
+import { AppData, BoulderingPass, CheckInLog } from './types';
+import { loadAppData, saveAppData } from './utils/storage';
+
+type Tab = 'dashboard' | 'history' | 'archive';
+
+interface UndoState {
+  logId: string;
+  passId: string;
+  gymName: string;
+}
+
+export function App() {
+  const [data, setData] = useState<AppData>(() => loadAppData());
+  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const [checkInTarget, setCheckInTarget] = useState<BoulderingPass | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showBackupModal, setShowBackupModal] = useState(false);
+  const [undoState, setUndoState] = useState<UndoState | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    saveAppData(data);
+  }, [data]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', data.darkMode);
+  }, [data.darkMode]);
+
+  const clearUndoTimer = () => {
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+  };
+
+  const handleToggleDark = () => {
+    setData((prev) => ({ ...prev, darkMode: !prev.darkMode }));
+  };
+
+  const handleAddPass = (newPass: BoulderingPass) => {
+    setData((prev) => ({
+      ...prev,
+      passes: [newPass, ...prev.passes],
+    }));
+    setShowAddModal(false);
+    setActiveTab('dashboard');
+  };
+
+  const handleConfirmCheckIn = (payload: { date: string; branch?: string; note?: string }) => {
+    if (!checkInTarget) return;
+    const target = checkInTarget;
+    const unitPrice =
+      target.totalUses > 0 && target.purchasePrice > 0
+        ? Math.round(target.purchasePrice / target.totalUses)
+        : 0;
+
+    const newLog: CheckInLog = {
+      id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      passId: target.id,
+      gymName: target.gymName,
+      passName: target.passName,
+      branch: payload.branch,
+      date: payload.date,
+      note: payload.note,
+      unitPrice,
+      createdAt: new Date().toISOString(),
+    };
+
+    setData((prev) => ({
+      ...prev,
+      passes: prev.passes.map((p) =>
+        p.id === target.id ? { ...p, remainingUses: Math.max(0, p.remainingUses - 1) } : p
+      ),
+      logs: [newLog, ...prev.logs],
+    }));
+
+    setCheckInTarget(null);
+    clearUndoTimer();
+    setUndoState({
+      logId: newLog.id,
+      passId: target.id,
+      gymName: target.gymName,
+    });
+    undoTimerRef.current = window.setTimeout(() => {
+      setUndoState(null);
+    }, 7000);
+  };
+
+  const handleUndoCheckIn = () => {
+    if (!undoState) return;
+    const { logId, passId } = undoState;
+    clearUndoTimer();
+    setUndoState(null);
+
+    setData((prev) => ({
+      ...prev,
+      passes: prev.passes.map((p) =>
+        p.id === passId
+          ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + 1) }
+          : p
+      ),
+      logs: prev.logs.filter((l) => l.id !== logId),
+    }));
+  };
+
+  const handleArchivePass = (passId: string) => {
+    setData((prev) => ({
+      ...prev,
+      passes: prev.passes.map((p) => (p.id === passId ? { ...p, archived: true } : p)),
+    }));
+  };
+
+  const handleRestorePass = (passId: string) => {
+    setData((prev) => ({
+      ...prev,
+      passes: prev.passes.map((p) => (p.id === passId ? { ...p, archived: false } : p)),
+    }));
+  };
+
+  const handleDeletePass = (passId: string) => {
+    setData((prev) => ({
+      ...prev,
+      passes: prev.passes.filter((p) => p.id !== passId),
+    }));
+  };
+
+  const handleDeleteLog = (logId: string) => {
+    setData((prev) => {
+      const targetLog = prev.logs.find((l) => l.id === logId);
+      if (!targetLog) return prev;
+      return {
+        ...prev,
+        passes: prev.passes.map((p) =>
+          p.id === targetLog.passId
+            ? { ...p, remainingUses: Math.min(p.totalUses, p.remainingUses + 1) }
+            : p
+        ),
+        logs: prev.logs.filter((l) => l.id !== logId),
+      };
+    });
+  };
+
+  const activePasses = data.passes.filter((p) => !p.archived);
+  const archivedPasses = data.passes.filter((p) => p.archived);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/90">
+        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-white shadow-sm shadow-orange-500/30">
+              <Mountain className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white">
+                BoulderPass
+              </h1>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                攀石套票追蹤
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleToggleDark}
+              aria-label="切換深色模式"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              {data.darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowBackupModal(true)}
+              aria-label="資料備份與還原"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <Database className="h-5 w-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="flex h-10 items-center gap-1 rounded-xl bg-orange-500 px-3.5 text-sm font-bold text-white shadow-xs transition hover:bg-orange-600 active:scale-[0.97]"
+            >
+              <Plus className="h-4 w-4" />
+              新增套票
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-lg px-4 pt-4 pb-28">
+        {activeTab === 'dashboard' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                使用中套票（{activePasses.length}）
+              </h2>
+            </div>
+
+            {activePasses.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-800 dark:bg-slate-900/50">
+                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                  目前沒有使用中的套票
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(true)}
+                  className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-sm font-bold text-white"
+                >
+                  <Plus className="h-4 w-4" />
+                  立即新增一張套票
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {activePasses.map((pass) => (
+                  <PassCard
+                    key={pass.id}
+                    pass={pass}
+                    onCheckIn={(p) => setCheckInTarget(p)}
+                    onArchive={handleArchivePass}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'history' && (
+          <HistoryView logs={data.logs} onDeleteLog={handleDeleteLog} />
+        )}
+
+        {activeTab === 'archive' && (
+          <div className="space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              歷史套票（{archivedPasses.length}）
+            </h2>
+            {archivedPasses.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-800 dark:bg-slate-900/50">
+                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                  已用完或過期的套票可歸檔至此處保存紀錄。
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {archivedPasses.map((pass) => (
+                  <PassCard
+                    key={pass.id}
+                    pass={pass}
+                    onRestore={handleRestorePass}
+                    onDelete={handleDeletePass}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* Undo Toast */}
+      {undoState && (
+        <div className="fixed right-4 bottom-20 left-4 z-40 mx-auto max-w-lg">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-900 px-4 py-3 text-white shadow-xl dark:bg-slate-800">
+            <span className="text-sm font-medium">
+              已記錄 <strong className="font-bold text-orange-400">{undoState.gymName}</strong> 使用 1 次
+            </span>
+            <button
+              type="button"
+              onClick={handleUndoCheckIn}
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-orange-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-orange-400"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              撤銷 (Undo)
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Navigation */}
+      <nav className="fixed right-0 bottom-0 left-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
+        <div className="mx-auto grid max-w-lg grid-cols-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className={`flex min-h-[60px] flex-col items-center justify-center gap-1 text-xs font-bold transition ${
+              activeTab === 'dashboard'
+                ? 'text-orange-500'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            <LayoutGrid className="h-5 w-5" />
+            套票首頁
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className={`flex min-h-[60px] flex-col items-center justify-center gap-1 text-xs font-bold transition ${
+              activeTab === 'history'
+                ? 'text-orange-500'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            <History className="h-5 w-5" />
+            紀錄與統計
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('archive')}
+            className={`flex min-h-[60px] flex-col items-center justify-center gap-1 text-xs font-bold transition ${
+              activeTab === 'archive'
+                ? 'text-orange-500'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            <Archive className="h-5 w-5" />
+            歷史套票
+          </button>
+        </div>
+      </nav>
+
+      {/* Modals */}
+      {checkInTarget && (
+        <CheckInModal
+          pass={checkInTarget}
+          onConfirm={handleConfirmCheckIn}
+          onClose={() => setCheckInTarget(null)}
+        />
+      )}
+
+      {showAddModal && (
+        <AddPassModal onAdd={handleAddPass} onClose={() => setShowAddModal(false)} />
+      )}
+
+      {showBackupModal && (
+        <BackupModal
+          data={data}
+          onImport={(imported) => setData(imported)}
+          onResetDemo={() => setData(createInitialData())}
+          onClose={() => setShowBackupModal(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;

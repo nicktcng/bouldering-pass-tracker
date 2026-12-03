@@ -1,0 +1,321 @@
+import React, { useState } from 'react';
+import { Plus, Tag, X } from 'lucide-react';
+import { HK_GYM_PRESETS } from '../data/presets';
+import { BoulderingPass } from '../types';
+import { addMonthsISO, getTodayISO } from '../utils/date';
+
+interface AddPassModalProps {
+  onAdd: (pass: BoulderingPass) => void;
+  onClose: () => void;
+}
+
+export const AddPassModal: React.FC<AddPassModalProps> = ({ onAdd, onClose }) => {
+  const today = getTodayISO();
+  const [gymName, setGymName] = useState('');
+  const [passName, setPassName] = useState('10次套票');
+  const [passNameEdited, setPassNameEdited] = useState(false);
+  const [branches, setBranches] = useState<string[]>([]);
+  const [branchInput, setBranchInput] = useState('');
+  const [purchaseDate, setPurchaseDate] = useState(today);
+  const [totalUses, setTotalUses] = useState(10);
+  const [purchasePrice, setPurchasePrice] = useState('1800');
+  const [expiryDate, setExpiryDate] = useState(addMonthsISO(today, 6));
+
+  const priceNum = Number(purchasePrice) || 0;
+  const unitPrice = totalUses > 0 && priceNum > 0 ? Math.round(priceNum / totalUses) : 0;
+
+  const handleSelectPreset = (presetGym: string, presetBranches: string[]) => {
+    setGymName(presetGym);
+    setBranches(presetBranches);
+  };
+
+  const handleTotalUsesChange = (val: number) => {
+    const safeVal = Math.max(1, val);
+    setTotalUses(safeVal);
+    if (!passNameEdited) {
+      setPassName(`${safeVal}次套票`);
+    }
+  };
+
+  const handleAddBranch = () => {
+    const trimmed = branchInput.trim();
+    if (!trimmed) return;
+    if (!branches.includes(trimmed)) {
+      setBranches((prev) => [...prev, trimmed]);
+    }
+    setBranchInput('');
+  };
+
+  const handleRemoveBranch = (branch: string) => {
+    setBranches((prev) => prev.filter((b) => b !== branch));
+  };
+
+  const handleQuickExpiry = (months: number) => {
+    const base = purchaseDate || getTodayISO();
+    setExpiryDate(addMonthsISO(base, months));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!gymName.trim()) return;
+
+    const pendingBranch = branchInput.trim();
+    const finalBranches =
+      pendingBranch && !branches.includes(pendingBranch)
+        ? [...branches, pendingBranch]
+        : branches;
+
+    const newPass: BoulderingPass = {
+      id: `pass-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      gymName: gymName.trim(),
+      passName: passName.trim() || `${totalUses}次套票`,
+      branches: finalBranches,
+      purchaseDate,
+      expiryDate,
+      totalUses,
+      remainingUses: totalUses,
+      purchasePrice: priceNum,
+      archived: false,
+      createdAt: new Date().toISOString(),
+    };
+
+    onAdd(newPass);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-xs sm:items-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-3xl sm:pb-6 dark:bg-slate-900"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">新增攀石套票</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="關閉"
+            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {/* Quick HK Gym Presets */}
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              常見香港場館快選
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {HK_GYM_PRESETS.map((preset) => (
+                <button
+                  key={preset.gymName}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset.gymName, preset.branches)}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                    gymName === preset.gymName
+                      ? 'bg-orange-500 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {preset.gymName}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Gym Name & Pass Name */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                場館名稱 *
+              </label>
+              <input
+                type="text"
+                required
+                value={gymName}
+                onChange={(e) => setGymName(e.target.value)}
+                placeholder="例如：Just Climb"
+                className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                套票名稱
+              </label>
+              <input
+                type="text"
+                value={passName}
+                onChange={(e) => {
+                  setPassName(e.target.value);
+                  setPassNameEdited(true);
+                }}
+                placeholder="例如：10次套票"
+                className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+          </div>
+
+          {/* Branch Tags */}
+          <div>
+            <label className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <Tag className="h-4 w-4 text-slate-400" />
+              適用分店標籤（可多個）
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={branchInput}
+                onChange={(e) => setBranchInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddBranch();
+                  }
+                }}
+                placeholder="輸入分店後按加入（如：新蒲崗）"
+                className="min-h-[44px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="button"
+                onClick={handleAddBranch}
+                className="min-h-[44px] rounded-xl bg-slate-200 px-3.5 text-sm font-bold text-slate-800 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100"
+              >
+                加入
+              </button>
+            </div>
+            {branches.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {branches.map((b) => (
+                  <span
+                    key={b}
+                    className="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
+                  >
+                    {b}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveBranch(b)}
+                      className="rounded-full p-0.5 hover:bg-orange-200/60 dark:hover:bg-orange-500/30"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Total Uses & Price */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                總次數 *
+              </label>
+              <div className="mb-2 flex gap-1.5">
+                {[5, 10, 20].map((cnt) => (
+                  <button
+                    key={cnt}
+                    type="button"
+                    onClick={() => handleTotalUsesChange(cnt)}
+                    className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition ${
+                      totalUses === cnt
+                        ? 'bg-orange-500 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    {cnt} 次
+                  </button>
+                ))}
+              </div>
+              <input
+                type="number"
+                min={1}
+                max={999}
+                required
+                value={totalUses}
+                onChange={(e) => handleTotalUsesChange(Number(e.target.value) || 1)}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                購買金額（HK$）
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={purchasePrice}
+                onChange={(e) => setPurchasePrice(e.target.value)}
+                placeholder="1800"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <p className="mt-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                {unitPrice > 0 ? `平均每次單價：HK$${unitPrice} / 次` : '輸入金額自動計算單價'}
+              </p>
+            </div>
+          </div>
+
+          {/* Purchase Date & Expiry Date */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                購買日期
+              </label>
+              <input
+                type="date"
+                value={purchaseDate}
+                onChange={(e) => setPurchaseDate(e.target.value)}
+                required
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                到期日 *
+              </label>
+              <input
+                type="date"
+                value={expiryDate}
+                onChange={(e) => setExpiryDate(e.target.value)}
+                required
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <div className="mt-1.5 flex gap-1.5">
+                {[
+                  { label: '+3 個月', months: 3 },
+                  { label: '+6 個月', months: 6 },
+                  { label: '+1 年', months: 12 },
+                ].map((opt) => (
+                  <button
+                    key={opt.months}
+                    type="button"
+                    onClick={() => handleQuickExpiry(opt.months)}
+                    className="flex-1 rounded-lg bg-slate-100 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <button
+              type="submit"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-md shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98]"
+            >
+              <Plus className="h-5 w-5" />
+              儲存新套票
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
