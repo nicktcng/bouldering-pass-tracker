@@ -78,6 +78,10 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', data.darkMode);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', data.darkMode ? '#09090b' : '#FAFAFA');
+    }
   }, [data.darkMode]);
 
   useEffect(() => {

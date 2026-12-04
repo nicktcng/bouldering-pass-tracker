@@ -5,8 +5,14 @@
 @layer base {
   html,
   body {
+    background-color: #fafafa;
     overflow-x: hidden;
     overscroll-behavior-x: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #09090b;
   }
 }
