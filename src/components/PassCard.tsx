@@ -153,11 +153,17 @@ export const PassCard: React.FC<PassCardProps> = ({
         }
       }}
       className={`relative cursor-pointer select-none transition-all duration-300 ${
-        index > 0 ? '-mt-5' : ''
+        index > 0 ? '-mt-8 shadow-[0_-8px_20px_-6px_rgba(0,0,0,0.18)]' : 'shadow-sm'
       } ${
         isExpanded || isLast ? 'rounded-[28px]' : 'rounded-t-[28px]'
-      } ${theme.bg} ${
-        isExpanded ? 'z-10 px-5 pt-5 pb-7 shadow-lg' : 'min-h-[118px] px-5 pt-5 pb-9 shadow-sm'
+      } ring-1 ring-inset ring-white/30 ${theme.bg} ${
+        isExpanded
+          ? isLast
+            ? 'z-10 px-5 pt-5 pb-7 shadow-lg'
+            : 'z-10 px-5 pt-5 pb-12 shadow-lg'
+          : isLast
+            ? 'min-h-[118px] px-5 pt-5 pb-7'
+            : 'min-h-[130px] px-5 pt-5 pb-12'
       }`}
     >
       {/* Top Row: Gym Name + Summary */}
