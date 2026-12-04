@@ -1,19 +1,14 @@
 import { AppData } from '../types';
 import { addDaysISO, addMonthsISO, getTodayISO } from '../utils/date';
 
-export interface GymPreset {
-  gymName: string;
-  branches: string[];
-}
-
-export const HK_GYM_PRESETS: GymPreset[] = [
-  { gymName: 'Just Climb', branches: ['新蒲崗', '屯門', '石門'] },
-  { gymName: 'Crux', branches: ['太子'] },
-  { gymName: 'Player', branches: ['美孚'] },
-  { gymName: 'Verm City', branches: ['鰂魚涌'] },
-  { gymName: 'Attic V', branches: ['黃竹坑'] },
-  { gymName: 'Campus Climbing', branches: ['荃灣'] },
-  { gymName: 'Project Climbing', branches: ['觀塘'] },
+export const HK_GYM_PRESETS: string[] = [
+  'Just Climb',
+  'Crux',
+  'Player',
+  'Verm City',
+  'Attic V',
+  'Campus Climbing',
+  'Project Climbing',
 ];
 
 export function createInitialData(): AppData {
@@ -25,9 +20,9 @@ export function createInitialData(): AppData {
     passes: [
       {
         id: pass1Id,
+        passType: 'punch',
         gymName: 'Just Climb',
         passName: '10次套票',
-        branches: ['新蒲崗', '屯門', '石門'],
         purchaseDate: addDaysISO(today, -35),
         expiryDate: addMonthsISO(addDaysISO(today, -35), 6),
         totalUses: 10,
@@ -38,13 +33,13 @@ export function createInitialData(): AppData {
       },
       {
         id: pass2Id,
+        passType: 'punch',
         gymName: 'Verm City',
         passName: '10次套票',
-        branches: ['鰂魚涌'],
         purchaseDate: addDaysISO(today, -170),
-        expiryDate: addDaysISO(today, 10), // < 14 days warning!
+        expiryDate: addDaysISO(today, 10),
         totalUses: 10,
-        remainingUses: 1, // < 2 uses warning!
+        remainingUses: 1,
         purchasePrice: 2100,
         archived: false,
         createdAt: new Date(Date.now() - 170 * 86400000).toISOString(),
@@ -56,7 +51,6 @@ export function createInitialData(): AppData {
         passId: pass1Id,
         gymName: 'Just Climb',
         passName: '10次套票',
-        branch: '新蒲崗',
         date: addDaysISO(today, -2),
         note: '新線開牆，V3-V4 好好玩',
         unitPrice: 188,
@@ -67,7 +61,6 @@ export function createInitialData(): AppData {
         passId: pass1Id,
         gymName: 'Just Climb',
         passName: '10次套票',
-        branch: '石門',
         date: addDaysISO(today, -9),
         note: '放工快閃一粒鐘',
         unitPrice: 188,
@@ -78,7 +71,6 @@ export function createInitialData(): AppData {
         passId: pass2Id,
         gymName: 'Verm City',
         passName: '10次套票',
-        branch: '鰂魚涌',
         date: addDaysISO(today, -14),
         note: 'Top out 區練習',
         unitPrice: 210,
@@ -86,5 +78,6 @@ export function createInitialData(): AppData {
       },
     ],
     darkMode: false,
+    language: 'zh',
   };
 }

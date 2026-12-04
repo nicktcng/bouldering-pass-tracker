@@ -5,7 +5,7 @@ export interface BoulderingPass {
   passType?: PassType; // Defaults to 'punch'
   gymName: string;
   passName: string;
-  branches: string[];
+  branches?: string[];
   holderPhone?: string;
   purchaseDate: string; // YYYY-MM-DD
   expiryDate: string;   // YYYY-MM-DD

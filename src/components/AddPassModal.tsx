@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Phone, Plus, Tag, X } from 'lucide-react';
+import { Check, Phone, Plus, X } from 'lucide-react';
 import { HK_GYM_PRESETS } from '../data/presets';
 import { getT } from '../i18n';
 import { BoulderingPass, Language, PassType } from '../types';
@@ -27,8 +27,6 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
     initialPass?.passName ?? (lang === 'en' ? '10-Visit Pass' : '10次套票')
   );
   const [passNameEdited, setPassNameEdited] = useState(isEditing);
-  const [branches, setBranches] = useState<string[]>(initialPass?.branches ?? []);
-  const [branchInput, setBranchInput] = useState('');
   const [holderPhone, setHolderPhone] = useState(initialPass?.holderPhone ?? '');
   const [purchaseDate, setPurchaseDate] = useState(initialPass?.purchaseDate ?? today);
   const [totalUses, setTotalUses] = useState(
@@ -77,11 +75,6 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
     }
   };
 
-  const handleSelectPreset = (presetGym: string, presetBranches: string[]) => {
-    setGymName(presetGym);
-    setBranches(presetBranches);
-  };
-
   const handleTotalUsesChange = (val: number) => {
     const safeVal = Math.max(1, val);
     setTotalUses(safeVal);
@@ -95,19 +88,6 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
     }
   };
 
-  const handleAddBranch = () => {
-    const trimmed = branchInput.trim();
-    if (!trimmed) return;
-    if (!branches.includes(trimmed)) {
-      setBranches((prev) => [...prev, trimmed]);
-    }
-    setBranchInput('');
-  };
-
-  const handleRemoveBranch = (branch: string) => {
-    setBranches((prev) => prev.filter((b) => b !== branch));
-  };
-
   const handleQuickExpiry = (months: number) => {
     const base = purchaseDate || getTodayISO();
     setExpiryDate(addMonthsISO(base, months));
@@ -116,12 +96,6 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!gymName.trim()) return;
-
-    const pendingBranch = branchInput.trim();
-    const finalBranches =
-      pendingBranch && !branches.includes(pendingBranch)
-        ? [...branches, pendingBranch]
-        : branches;
 
     const savedPass: BoulderingPass = {
       id: initialPass?.id ?? `pass-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -136,7 +110,6 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
           : lang === 'en'
             ? `${totalUses}-Visit Pass`
             : `${totalUses}次套票`),
-      branches: finalBranches,
       holderPhone: holderPhone.trim() || undefined,
       purchaseDate,
       expiryDate,
@@ -161,32 +134,32 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-lg overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-3xl sm:pb-6 dark:bg-slate-900"
+        className="max-h-[92vh] w-full max-w-lg overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl sm:rounded-[28px] sm:pb-6 dark:bg-zinc-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
             {isEditing ? t.editPassTitle : t.addPassTitle}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-zinc-100 p-1 dark:bg-zinc-800">
             <button
               type="button"
               onClick={() => handlePassTypeChange('punch')}
               className={`min-h-[40px] rounded-xl text-sm font-bold transition ${
                 passType === 'punch'
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                  ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-900 dark:text-white'
+                  : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400'
               }`}
             >
               {t.typePunch}
@@ -196,8 +169,8 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
               onClick={() => handlePassTypeChange('unlimited')}
               className={`min-h-[40px] rounded-xl text-sm font-bold transition ${
                 passType === 'unlimited'
-                  ? 'bg-white text-orange-600 shadow-xs dark:bg-slate-900 dark:text-orange-400'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                  ? 'bg-white text-orange-600 shadow-xs dark:bg-zinc-900 dark:text-orange-400'
+                  : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400'
               }`}
             >
               {t.typeUnlimited}
@@ -205,22 +178,22 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
           </div>
 
           <div>
-            <p className="mb-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <p className="mb-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
               {t.hkGymsQuick}
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {HK_GYM_PRESETS.map((preset) => (
+              {HK_GYM_PRESETS.map((presetGym) => (
                 <button
-                  key={preset.gymName}
+                  key={presetGym}
                   type="button"
-                  onClick={() => handleSelectPreset(preset.gymName, preset.branches)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                    gymName === preset.gymName
-                      ? 'bg-orange-500 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                  onClick={() => setGymName(presetGym)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    gymName === presetGym
+                      ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                      : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
                   }`}
                 >
-                  {preset.gymName}
+                  {presetGym}
                 </button>
               ))}
             </div>
@@ -228,7 +201,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                 {t.gymNameLabel}
               </label>
               <input
@@ -237,12 +210,12 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                 value={gymName}
                 onChange={(e) => setGymName(e.target.value)}
                 placeholder={t.gymNamePlaceholder}
-                className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="min-h-[46px] w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-base text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                 {t.passNameLabel}
               </label>
               <input
@@ -257,14 +230,14 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                     ? t.passNamePlaceholderUnlimited
                     : t.passNamePlaceholderPunch
                 }
-                className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="min-h-[46px] w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-base text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
-              <Phone className="h-4 w-4 text-slate-400" />
+            <label className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+              <Phone className="h-4 w-4 text-zinc-400" />
               {t.holderPhoneLabel}
             </label>
             <input
@@ -272,62 +245,14 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
               value={holderPhone}
               onChange={(e) => setHolderPhone(e.target.value)}
               placeholder={t.holderPhonePlaceholder}
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="min-h-[44px] w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
             />
-          </div>
-
-          <div>
-            <label className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
-              <Tag className="h-4 w-4 text-slate-400" />
-              {t.branchesLabel}
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={branchInput}
-                onChange={(e) => setBranchInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddBranch();
-                  }
-                }}
-                placeholder={t.branchPlaceholder}
-                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              />
-              <button
-                type="button"
-                onClick={handleAddBranch}
-                className="min-h-[44px] shrink-0 rounded-xl bg-slate-200 px-3.5 text-sm font-bold text-slate-800 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100"
-              >
-                {t.addBranchBtn}
-              </button>
-            </div>
-            {branches.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {branches.map((b) => (
-                  <span
-                    key={b}
-                    className="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
-                  >
-                    {b}
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBranch(b)}
-                      className="rounded-full p-0.5 hover:bg-orange-200/60 dark:hover:bg-orange-500/30"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
 
           <div className="grid min-h-[124px] grid-cols-1 gap-3 sm:grid-cols-2">
             {passType === 'punch' ? (
               <div className="min-w-0">
-                <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                   {t.totalUsesLabel}
                 </label>
                 <div className="mb-2 flex gap-1.5">
@@ -336,10 +261,10 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                       key={cnt}
                       type="button"
                       onClick={() => handleTotalUsesChange(cnt)}
-                      className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition ${
+                      className={`flex-1 rounded-xl py-1.5 text-xs font-bold transition ${
                         totalUses === cnt
-                          ? 'bg-orange-500 text-white'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                          ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                          : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300'
                       }`}
                     >
                       {cnt} {lang === 'en' ? '' : '次'}
@@ -353,11 +278,11 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                   required
                   value={totalUses}
                   onChange={(e) => handleTotalUsesChange(Number(e.target.value) || 1)}
-                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="min-h-[44px] w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-base text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
                 />
                 {isEditing && (
                   <div className="mt-2">
-                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    <label className="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-400">
                       {t.remainingUsesLabel}
                     </label>
                     <input
@@ -368,14 +293,14 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                       onChange={(e) =>
                         setRemainingUses(Math.max(0, Math.min(totalUses, Number(e.target.value) || 0)))
                       }
-                      className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      className="min-h-[40px] w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
                     />
                   </div>
                 )}
               </div>
             ) : (
               <div className="min-w-0">
-                <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                   {t.periodPresetsLabel}
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -386,22 +311,22 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                       onClick={() => handleSelectPeriodPreset(opt.label, opt)}
                       className={`min-h-[38px] rounded-xl px-2 text-xs font-bold transition ${
                         passName === opt.label
-                          ? 'bg-orange-500 text-white'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                          ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                          : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300'
                       }`}
                     >
                       {opt.label}
                     </button>
                   ))}
                 </div>
-                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                   {t.periodPresetsHint}
                 </p>
               </div>
             )}
 
             <div className="min-w-0">
-              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                 {t.purchasePriceLabel}
               </label>
               <input
@@ -410,7 +335,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                 value={purchasePrice}
                 onChange={(e) => setPurchasePrice(e.target.value)}
                 placeholder="1800"
-                className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="min-h-[44px] w-full min-w-0 rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-base text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
               />
               <p className="mt-1.5 min-h-[20px] text-xs font-medium text-emerald-600 dark:text-emerald-400">
                 {passType === 'punch'
@@ -426,7 +351,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="min-w-0">
-              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                 {t.purchaseDateLabel}
               </label>
               <input
@@ -434,12 +359,12 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                 value={purchaseDate}
                 onChange={(e) => setPurchaseDate(e.target.value)}
                 required
-                className="min-h-[44px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="min-h-[44px] w-full min-w-0 max-w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
               />
             </div>
 
             <div className="min-w-0">
-              <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                 {t.expiryDateInputLabel}
               </label>
               <input
@@ -447,7 +372,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
                 required
-                className="min-h-[44px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="min-h-[44px] w-full min-w-0 max-w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
               />
               <div className="mt-1.5 flex gap-1.5">
                 {t.quickMonths.map((opt) => (
@@ -455,7 +380,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                     key={opt.months}
                     type="button"
                     onClick={() => handleQuickExpiry(opt.months)}
-                    className="flex-1 rounded-lg bg-slate-100 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    className="flex-1 rounded-xl bg-zinc-100 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                   >
                     {opt.label}
                   </button>
@@ -467,7 +392,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
           <div className="pt-2">
             <button
               type="submit"
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-md shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98]"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-zinc-900 px-4 py-3 text-base font-bold text-white shadow-md transition hover:bg-zinc-800 active:scale-[0.98] dark:bg-white dark:text-zinc-900"
             >
               {isEditing ? <Check className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
               {isEditing ? t.saveChangesBtn : t.saveNewPassBtn}

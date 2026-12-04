@@ -3,10 +3,11 @@ import {
   Archive,
   History,
   LayoutGrid,
-  Mountain,
   Plus,
   RotateCcw,
-  SlidersHorizontal,
+  Search,
+  Settings,
+  X,
 } from 'lucide-react';
 import { AddPassModal } from './components/AddPassModal';
 import { BackupModal } from './components/BackupModal';
@@ -41,6 +42,8 @@ export function App() {
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [syncError, setSyncError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedPassId, setExpandedPassId] = useState<string | null>(null);
   const [checkInTarget, setCheckInTarget] = useState<BoulderingPass | null>(null);
   const [editingPass, setEditingPass] = useState<BoulderingPass | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -176,14 +179,10 @@ export function App() {
     setShowAddModal(false);
     setEditingPass(null);
     setActiveTab('dashboard');
+    setExpandedPassId(savedPass.id);
   };
 
-  const handleConfirmCheckIn = (payload: {
-    date: string;
-    count: number;
-    branch?: string;
-    note?: string;
-  }) => {
+  const handleConfirmCheckIn = (payload: { date: string; count: number; note?: string }) => {
     if (!checkInTarget) return;
     const target = checkInTarget;
     const isUnlimited = target.passType === 'unlimited';
@@ -198,7 +197,6 @@ export function App() {
       passId: target.id,
       gymName: target.gymName,
       passName: target.passName,
-      branch: payload.branch,
       date: payload.date,
       note: payload.note,
       count: isUnlimited ? 1 : deductCount,
@@ -261,6 +259,7 @@ export function App() {
             ...prev,
             passes: prev.passes.map((p) => (p.id === passId ? { ...p, archived: true } : p)),
           }));
+          setExpandedPassId(null);
           setConfirmState(null);
         },
       });
@@ -271,6 +270,7 @@ export function App() {
       ...prev,
       passes: prev.passes.map((p) => (p.id === passId ? { ...p, archived: true } : p)),
     }));
+    setExpandedPassId(null);
   };
 
   const handleRestorePass = (passId: string) => {
@@ -278,6 +278,7 @@ export function App() {
       ...prev,
       passes: prev.passes.map((p) => (p.id === passId ? { ...p, archived: false } : p)),
     }));
+    setExpandedPassId(null);
   };
 
   const handleDeletePass = (passId: string) => {
@@ -294,6 +295,7 @@ export function App() {
           ...prev,
           passes: prev.passes.filter((p) => p.id !== passId),
         }));
+        setExpandedPassId(null);
         setConfirmState(null);
       },
     });
@@ -328,37 +330,39 @@ export function App() {
     });
   };
 
+  const q = searchQuery.trim().toLowerCase();
   const activePasses = data.passes
     .filter((p) => !p.archived)
+    .filter(
+      (p) => !q || p.gymName.toLowerCase().includes(q) || p.passName.toLowerCase().includes(q)
+    )
     .sort((a, b) => Number(a.passType === 'unlimited') - Number(b.passType === 'unlimited'));
+
   const archivedPasses = data.passes.filter((p) => p.archived);
 
   const syncDotColor = !isFirebaseConfigured
-    ? 'bg-slate-400'
+    ? 'bg-zinc-400'
     : syncStatus === 'error'
       ? 'bg-rose-500'
       : syncStatus === 'syncing'
         ? 'bg-amber-400'
         : 'bg-emerald-500';
 
+  const headerTitle =
+    activeTab === 'dashboard'
+      ? 'BoulderPass'
+      : activeTab === 'history'
+        ? t.historyTitle
+        : t.archiveTitle;
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/90">
-        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-white shadow-sm shadow-orange-500/30">
-              <Mountain className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white">
-                BoulderPass
-              </h1>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                {t.appSubtitle}
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-[#FAFAFA] text-zinc-950 transition-colors dark:bg-zinc-950 dark:text-zinc-100">
+      {/* Minimal Header */}
+      <header className="sticky top-0 z-30 bg-[#FAFAFA]/90 backdrop-blur-md dark:bg-zinc-950/90">
+        <div className="mx-auto flex max-w-lg items-center justify-between px-5 pt-4 pb-3">
+          <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
+            {headerTitle}
+          </h1>
 
           <div className="flex items-center gap-2">
             <button
@@ -366,64 +370,83 @@ export function App() {
               onClick={() => setShowSettingsModal(true)}
               aria-label={t.settings}
               title={t.settings}
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <SlidersHorizontal className="h-4.5 w-4.5" />
+              <Settings className="h-4.5 w-4.5" />
               <span
-                className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white dark:ring-slate-900 ${syncDotColor}`}
+                className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white dark:ring-zinc-900 ${syncDotColor}`}
               />
             </button>
 
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="flex h-10 items-center gap-1 rounded-xl bg-orange-500 px-3.5 text-sm font-bold text-white shadow-xs transition hover:bg-orange-600 active:scale-[0.97]"
+              aria-label={t.addPass}
+              title={t.addPass}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-950 text-white shadow-sm transition hover:bg-zinc-800 active:scale-95 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
-              <Plus className="h-4 w-4" />
-              {t.addPass}
+              <Plus className="h-5 w-5" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-lg px-4 pt-4 pb-28">
+      <main className="mx-auto max-w-lg px-4 pt-1 pb-32">
         {activeTab === 'dashboard' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t.activePasses(activePasses.length)}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowSettingsModal(true)}
-                className="text-xs font-semibold text-slate-400 hover:text-orange-500"
-              >
-                {t.shareCodeLabel}: {syncId}
-              </button>
-            </div>
-
-            {activePasses.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-800 dark:bg-slate-900/50">
-                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                  {t.noActivePasses}
-                </p>
+            {/* Full-Width Pill Search Bar */}
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="min-h-[44px] w-full rounded-full bg-zinc-200/70 pr-10 pl-10 text-sm font-medium text-zinc-900 placeholder:text-zinc-500 focus:bg-zinc-200/90 focus:outline-none dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
+              />
+              {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(true)}
-                  className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-sm font-bold text-white"
+                  onClick={() => setSearchQuery('')}
+                  aria-label={t.close}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:text-zinc-700"
                 >
-                  <Plus className="h-4 w-4" />
-                  {t.addFirstPass}
+                  <X className="h-4 w-4" />
                 </button>
+              )}
+            </div>
+
+            {/* Stacked Wallet Accordion */}
+            {activePasses.length === 0 ? (
+              <div className="rounded-[28px] border border-dashed border-zinc-300 bg-white/70 p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/50">
+                <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                  {q ? t.noSearchMatches : t.noActivePasses}
+                </p>
+                {!q && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(true)}
+                    className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-zinc-950 px-5 py-2 text-sm font-bold text-white dark:bg-white dark:text-zinc-950"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t.addFirstPass}
+                  </button>
+                )}
               </div>
             ) : (
-              <div className="space-y-3.5">
-                {activePasses.map((pass) => (
+              <div>
+                {activePasses.map((pass, index) => (
                   <PassCard
                     key={pass.id}
                     pass={pass}
+                    index={index}
+                    isLast={index === activePasses.length - 1}
+                    isExpanded={expandedPassId === pass.id}
                     lang={lang}
+                    onToggleExpand={() =>
+                      setExpandedPassId((prev) => (prev === pass.id ? null : pass.id))
+                    }
                     onCheckIn={(p) => setCheckInTarget(p)}
                     onEdit={(p) => setEditingPass(p)}
                     onArchive={handleArchivePass}
@@ -440,22 +463,25 @@ export function App() {
 
         {activeTab === 'archive' && (
           <div className="space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {t.archivedPasses(archivedPasses.length)}
-            </h2>
             {archivedPasses.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-800 dark:bg-slate-900/50">
-                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              <div className="rounded-[28px] border border-dashed border-zinc-300 bg-white/70 p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/50">
+                <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                   {t.noArchivedPasses}
                 </p>
               </div>
             ) : (
-              <div className="space-y-3.5">
-                {archivedPasses.map((pass) => (
+              <div>
+                {archivedPasses.map((pass, index) => (
                   <PassCard
                     key={pass.id}
                     pass={pass}
+                    index={index}
+                    isLast={index === archivedPasses.length - 1}
+                    isExpanded={expandedPassId === pass.id}
                     lang={lang}
+                    onToggleExpand={() =>
+                      setExpandedPassId((prev) => (prev === pass.id ? null : pass.id))
+                    }
                     onRestore={handleRestorePass}
                     onDelete={handleDeletePass}
                   />
@@ -468,15 +494,15 @@ export function App() {
 
       {/* Undo Toast */}
       {undoState && (
-        <div className="fixed right-4 bottom-20 left-4 z-40 mx-auto max-w-lg">
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-900 px-4 py-3 text-white shadow-xl dark:bg-slate-800">
-            <span className="text-sm font-medium">
+        <div className="fixed right-4 bottom-24 left-4 z-40 mx-auto max-w-lg">
+          <div className="flex items-center justify-between gap-3 rounded-full bg-zinc-900 px-4 py-3 text-white shadow-xl dark:bg-zinc-800">
+            <span className="pl-1 text-sm font-medium">
               {t.undoRecorded(undoState.gymName, undoState.count)}
             </span>
             <button
               type="button"
               onClick={handleUndoCheckIn}
-              className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-orange-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-orange-400"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-orange-400"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {t.undoBtn}
@@ -485,45 +511,54 @@ export function App() {
         </div>
       )}
 
-      {/* Bottom Navigation */}
-      <nav className="fixed right-0 bottom-0 left-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="mx-auto grid max-w-lg grid-cols-3">
+      {/* Floating Dark Charcoal Pill Bottom Navigation */}
+      <nav className="fixed bottom-5 left-1/2 z-30 w-[calc(100%-2rem)] max-w-xs -translate-x-1/2 rounded-full border border-white/10 bg-zinc-900/95 px-2 py-1.5 shadow-2xl backdrop-blur-md">
+        <div className="grid grid-cols-3">
           <button
             type="button"
-            onClick={() => setActiveTab('dashboard')}
-            className={`flex min-h-[60px] flex-col items-center justify-center gap-1 text-xs font-bold transition ${
+            onClick={() => {
+              setActiveTab('dashboard');
+              setExpandedPassId(null);
+            }}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold transition ${
               activeTab === 'dashboard'
-                ? 'text-orange-500'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'bg-white/15 text-white'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <LayoutGrid className="h-5 w-5" />
+            <LayoutGrid className="h-4.5 w-4.5" />
             {t.tabDashboard}
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab('history')}
-            className={`flex min-h-[60px] flex-col items-center justify-center gap-1 text-xs font-bold transition ${
+            onClick={() => {
+              setActiveTab('history');
+              setExpandedPassId(null);
+            }}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold transition ${
               activeTab === 'history'
-                ? 'text-orange-500'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'bg-white/15 text-white'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <History className="h-5 w-5" />
+            <History className="h-4.5 w-4.5" />
             {t.tabHistory}
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab('archive')}
-            className={`flex min-h-[60px] flex-col items-center justify-center gap-1 text-xs font-bold transition ${
+            onClick={() => {
+              setActiveTab('archive');
+              setExpandedPassId(null);
+            }}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold transition ${
               activeTab === 'archive'
-                ? 'text-orange-500'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'bg-white/15 text-white'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <Archive className="h-5 w-5" />
+            <Archive className="h-4.5 w-4.5" />
             {t.tabArchive}
           </button>
         </div>

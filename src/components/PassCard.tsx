@@ -2,11 +2,11 @@ import React from 'react';
 import {
   AlertTriangle,
   Archive,
+  ArrowRight,
   Calendar,
   CheckCircle2,
+  ChevronUp,
   Infinity as InfinityIcon,
-  MapPin,
-  MinusCircle,
   Pencil,
   Phone,
   RotateCcw,
@@ -18,7 +18,11 @@ import { getDaysRemaining } from '../utils/date';
 
 interface PassCardProps {
   pass: BoulderingPass;
+  index: number;
+  isLast: boolean;
+  isExpanded: boolean;
   lang: Language;
+  onToggleExpand: () => void;
   onCheckIn?: (pass: BoulderingPass) => void;
   onEdit?: (pass: BoulderingPass) => void;
   onArchive?: (passId: string) => void;
@@ -26,9 +30,62 @@ interface PassCardProps {
   onDelete?: (passId: string) => void;
 }
 
+const ACTIVE_THEMES = [
+  {
+    bg: 'bg-[#C8ACFF] text-zinc-950',
+    btn: 'bg-zinc-950 text-white hover:bg-zinc-800',
+    track: 'bg-zinc-950/15',
+    fill: 'bg-zinc-950',
+    outlineBtn: 'border-zinc-950/30 text-zinc-950 hover:bg-zinc-950/10',
+  },
+  {
+    bg: 'bg-[#E3FF66] text-zinc-950',
+    btn: 'bg-zinc-950 text-white hover:bg-zinc-800',
+    track: 'bg-zinc-950/15',
+    fill: 'bg-zinc-950',
+    outlineBtn: 'border-zinc-950/30 text-zinc-950 hover:bg-zinc-950/10',
+  },
+  {
+    bg: 'bg-[#3B5BFF] text-white',
+    btn: 'bg-zinc-950 text-white hover:bg-zinc-800',
+    track: 'bg-white/25',
+    fill: 'bg-white',
+    outlineBtn: 'border-white/35 text-white hover:bg-white/15',
+  },
+];
+
+const WARNING_THEME = {
+  bg: 'bg-[#FF5C35] text-white',
+  btn: 'bg-zinc-950 text-white hover:bg-zinc-800',
+  track: 'bg-white/25',
+  fill: 'bg-white',
+  outlineBtn: 'border-white/35 text-white hover:bg-white/15',
+};
+
+const ARCHIVE_THEMES = [
+  {
+    bg: 'bg-[#E5E7EB] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100',
+    btn: 'bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900',
+    track: 'bg-zinc-900/15 dark:bg-white/20',
+    fill: 'bg-zinc-900 dark:bg-white',
+    outlineBtn: 'border-zinc-900/25 text-zinc-900 hover:bg-zinc-900/10 dark:border-white/25 dark:text-white',
+  },
+  {
+    bg: 'bg-[#D8DEE9] text-zinc-900 dark:bg-zinc-800/80 dark:text-zinc-200',
+    btn: 'bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900',
+    track: 'bg-zinc-900/15 dark:bg-white/20',
+    fill: 'bg-zinc-900 dark:bg-white',
+    outlineBtn: 'border-zinc-900/25 text-zinc-900 hover:bg-zinc-900/10 dark:border-white/25 dark:text-white',
+  },
+];
+
 export const PassCard: React.FC<PassCardProps> = ({
   pass,
+  index,
+  isLast,
+  isExpanded,
   lang,
+  onToggleExpand,
   onCheckIn,
   onEdit,
   onArchive,
@@ -42,6 +99,13 @@ export const PassCard: React.FC<PassCardProps> = ({
   const isExpiringSoon = !isExpired && daysRemaining < 14;
   const isEmpty = !isUnlimited && pass.remainingUses <= 0;
   const isLowBalance = !isUnlimited && !isEmpty && pass.remainingUses < 2;
+  const hasWarning = !pass.archived && (isEmpty || isLowBalance || isExpired || isExpiringSoon);
+
+  const theme = pass.archived
+    ? ARCHIVE_THEMES[index % ARCHIVE_THEMES.length]
+    : hasWarning
+      ? WARNING_THEME
+      : ACTIVE_THEMES[index % ACTIVE_THEMES.length];
 
   let progressPct = 0;
   if (isUnlimited) {
@@ -51,7 +115,9 @@ export const PassCard: React.FC<PassCardProps> = ({
     progressPct = isExpired ? 0 : Math.max(0, Math.min(100, (daysRemaining / totalDays) * 100));
   } else {
     progressPct =
-      pass.totalUses > 0 ? Math.max(0, Math.min(100, (pass.remainingUses / pass.totalUses) * 100)) : 0;
+      pass.totalUses > 0
+        ? Math.max(0, Math.min(100, (pass.remainingUses / pass.totalUses) * 100))
+        : 0;
   }
 
   const unitPrice =
@@ -59,245 +125,235 @@ export const PassCard: React.FC<PassCardProps> = ({
       ? Math.round(pass.purchasePrice / pass.totalUses)
       : 0;
 
-  let barColor = isUnlimited ? 'bg-sky-500' : 'bg-emerald-500';
-  if (isEmpty || isExpired) {
-    barColor = 'bg-rose-500';
-  } else if (isLowBalance || isExpiringSoon) {
-    barColor = 'bg-amber-500';
-  }
+  const rightSummary = isUnlimited
+    ? isExpired
+      ? t.expiredDays(Math.abs(daysRemaining))
+      : daysRemaining === 0
+        ? t.expiresToday
+        : t.daysLeft(daysRemaining)
+    : `${pass.remainingUses} / ${pass.totalUses}`;
 
   return (
     <div
-      className={`rounded-2xl border p-4 shadow-sm transition-all ${
-        pass.archived
-          ? 'border-slate-200 bg-slate-100/80 opacity-85 dark:border-slate-800 dark:bg-slate-900/60'
-          : isEmpty || isExpired
-            ? 'border-rose-300 bg-white dark:border-rose-500/40 dark:bg-slate-900'
-            : isLowBalance || isExpiringSoon
-              ? 'border-amber-300 bg-white dark:border-amber-500/40 dark:bg-slate-900'
-              : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+      onClick={onToggleExpand}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onToggleExpand();
+        }
+      }}
+      className={`relative cursor-pointer select-none transition-all duration-300 ${
+        index > 0 ? '-mt-5' : ''
+      } ${
+        isExpanded || isLast ? 'rounded-[28px]' : 'rounded-t-[28px]'
+      } ${theme.bg} ${
+        isExpanded ? 'z-10 px-5 pt-5 pb-7 shadow-lg' : 'min-h-[118px] px-5 pt-5 pb-9 shadow-sm'
       }`}
     >
-      {/* Header Row */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-              {pass.gymName}
-            </h3>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                isUnlimited
-                  ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
-                  : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-              }`}
-            >
-              {pass.passName}
-            </span>
-          </div>
-
-          {(pass.branches.length > 0 || pass.holderPhone) && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {pass.branches.length > 0 && (
-                <>
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  {pass.branches.map((branch) => (
-                    <span
-                      key={branch}
-                      className="rounded-md bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
-                    >
-                      {branch}
-                    </span>
-                  ))}
-                </>
-              )}
-              {pass.holderPhone && (
-                <a
-                  href={`tel:${pass.holderPhone.replace(/\s+/g, '')}`}
-                  className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <Phone className="h-3 w-3 text-slate-400" />
-                  {t.holderPhone}: {pass.holderPhone}
-                </a>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1">
-          {!pass.archived && onEdit && (
-            <button
-              type="button"
-              onClick={() => onEdit(pass)}
-              title={t.editPass}
-              aria-label={t.editPass}
-              className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            >
-              <Pencil className="h-4 w-4" />
-            </button>
-          )}
-          {!pass.archived && onArchive && (
-            <button
-              type="button"
-              onClick={() => onArchive(pass.id)}
-              title={t.archivePass}
-              className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            >
-              <Archive className="h-4 w-4" />
-            </button>
-          )}
-          {pass.archived && onRestore && (
-            <button
-              type="button"
-              onClick={() => onRestore(pass.id)}
-              title={t.restorePass}
-              className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white"
-            >
-              <RotateCcw className="h-4 w-4" />
-            </button>
-          )}
-          {pass.archived && onDelete && (
-            <button
-              type="button"
-              onClick={() => onDelete(pass.id)}
-              title={t.deletePass}
-              className="rounded-xl p-2 text-rose-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+      {/* Top Row: Gym Name + Summary */}
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="min-w-0 truncate text-2xl font-bold tracking-tight">{pass.gymName}</h3>
+        <span className="shrink-0 text-sm font-bold tabular-nums opacity-85">{rightSummary}</span>
       </div>
 
-      {/* Warning Badges */}
-      {!pass.archived && (isEmpty || isLowBalance || isExpired || isExpiringSoon) && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {isEmpty && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              {t.usesExhausted}
+      {/* Collapsed State: 1 uniform row of pills + circular action */}
+      {!isExpanded && (
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+            <span className="shrink-0 rounded-full border border-current/35 px-3 py-1 text-xs font-semibold whitespace-nowrap">
+              {pass.passName}
             </span>
-          )}
-          {isLowBalance && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              {t.lowBalance(pass.remainingUses)}
-            </span>
-          )}
-          {isExpired && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              {t.expiredDays(Math.abs(daysRemaining))}
-            </span>
-          )}
-          {isExpiringSoon && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-800 dark:bg-orange-500/20 dark:text-orange-300">
-              <AlertTriangle className="h-3.5 w-3.5" />
-              {daysRemaining === 0 ? t.expiresToday : t.expiringSoon(daysRemaining)}
+            {hasWarning && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-current/45 px-2.5 py-1 text-xs font-bold whitespace-nowrap">
+                <AlertTriangle className="h-3 w-3" />
+                {isEmpty
+                  ? t.usesExhausted
+                  : isExpired
+                    ? t.expiredDays(Math.abs(daysRemaining))
+                    : isLowBalance
+                      ? t.lowBalance(pass.remainingUses)
+                      : t.expiringSoon(daysRemaining)}
+              </span>
+            )}
+            {!hasWarning && pass.holderPhone && (
+              <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-full border border-current/35 px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
+                <Phone className="h-3 w-3 shrink-0" />
+                {pass.holderPhone}
+              </span>
+            )}
+          </div>
+
+          {!pass.archived && onCheckIn && !isEmpty ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCheckIn(pass);
+              }}
+              aria-label={isUnlimited ? t.checkInUnlimitedBtn : t.checkInPunchBtn}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-xs transition active:scale-90 ${theme.btn}`}
+            >
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <span
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${theme.outlineBtn}`}
+            >
+              <ArrowRight className="h-4 w-4" />
             </span>
           )}
         </div>
       )}
 
-      {/* Progress Section */}
-      <div className="mt-4">
-        <div className="flex items-baseline justify-between">
-          {isUnlimited ? (
-            <div className="flex items-center gap-1.5">
-              <InfinityIcon className="h-5 w-5 text-sky-500" />
-              <span className="text-base font-extrabold text-slate-900 dark:text-white">
+      {/* Expanded State: Full details + actions */}
+      {isExpanded && (
+        <div className="mt-3 space-y-4">
+          {/* Pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full border border-current/35 px-3 py-1 text-xs font-semibold">
+              {pass.passName}
+            </span>
+            {isUnlimited && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-current/35 px-3 py-1 text-xs font-semibold">
+                <InfinityIcon className="h-3.5 w-3.5" />
                 {t.unlimitedAccess}
               </span>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {t.noDeductionHint}
+            )}
+            {pass.holderPhone && (
+              <a
+                href={`tel:${pass.holderPhone.replace(/\s+/g, '')}`}
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1 rounded-full border border-current/35 px-3 py-1 text-xs font-semibold hover:bg-black/5"
+              >
+                <Phone className="h-3 w-3" />
+                {t.holderPhone}: {pass.holderPhone}
+              </a>
+            )}
+            {hasWarning && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-current/50 px-3 py-1 text-xs font-bold">
+                <AlertTriangle className="h-3 w-3" />
+                {isEmpty
+                  ? t.usesExhausted
+                  : isExpired
+                    ? t.expiredDays(Math.abs(daysRemaining))
+                    : isLowBalance
+                      ? t.lowBalance(pass.remainingUses)
+                      : t.expiringSoon(daysRemaining)}
               </span>
+            )}
+          </div>
+
+          {/* Progress bar & Expiry */}
+          <div>
+            <div className={`h-2 w-full overflow-hidden rounded-full ${theme.track}`}>
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${theme.fill}`}
+                style={{ width: `${progressPct}%` }}
+              />
             </div>
-          ) : (
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
-                {pass.remainingUses}
+
+            <div className="mt-2 flex items-center justify-between text-xs font-semibold opacity-85">
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5" />
+                {t.expiryDateLabel}: {pass.expiryDate} ·{' '}
+                {isExpired
+                  ? t.expiredDays(Math.abs(daysRemaining))
+                  : daysRemaining === 0
+                    ? t.expiresToday
+                    : t.daysLeft(daysRemaining)}
               </span>
-              <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                / {pass.totalUses} {t.usesUnit}
-              </span>
+              {unitPrice > 0 ? (
+                <span>{t.avgPerUse(unitPrice)}</span>
+              ) : (
+                pass.purchasePrice > 0 && <span>HK${pass.purchasePrice}</span>
+              )}
             </div>
-          )}
+          </div>
 
-          {isUnlimited && pass.purchasePrice > 0 ? (
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              HK${pass.purchasePrice}
-            </span>
-          ) : (
-            unitPrice > 0 && (
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {t.avgPerUse(unitPrice)}
-              </span>
-            )
-          )}
-        </div>
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+            {!pass.archived ? (
+              <>
+                {isEmpty ? (
+                  <button
+                    type="button"
+                    onClick={() => onArchive?.(pass.id)}
+                    className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold transition active:scale-[0.98] ${theme.btn}`}
+                  >
+                    <Archive className="h-4 w-4" />
+                    {t.archiveEmptyBtn}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onCheckIn?.(pass)}
+                    className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold transition active:scale-[0.98] ${theme.btn}`}
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    {isUnlimited ? t.checkInUnlimitedBtn : t.checkInPunchBtn}
+                  </button>
+                )}
 
-        <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-          <div
-            className={`h-full rounded-full transition-all duration-300 ${barColor}`}
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-      </div>
+                {onEdit && (
+                  <button
+                    type="button"
+                    onClick={() => onEdit(pass)}
+                    title={t.editPass}
+                    aria-label={t.editPass}
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${theme.outlineBtn}`}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                )}
+                {onArchive && (
+                  <button
+                    type="button"
+                    onClick={() => onArchive(pass.id)}
+                    title={t.archivePass}
+                    aria-label={t.archivePass}
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${theme.outlineBtn}`}
+                  >
+                    <Archive className="h-4 w-4" />
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                {onRestore && (
+                  <button
+                    type="button"
+                    onClick={() => onRestore(pass.id)}
+                    className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold transition active:scale-[0.98] ${theme.btn}`}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    {t.restorePass}
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={() => onDelete(pass.id)}
+                    title={t.deletePass}
+                    aria-label={t.deletePass}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white transition hover:bg-rose-700 active:scale-95"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </>
+            )}
 
-      {/* Expiry Info */}
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-        <span className="inline-flex items-center gap-1.5">
-          <Calendar className="h-3.5 w-3.5" />
-          {t.expiryDateLabel}: {pass.expiryDate}
-        </span>
-        <span
-          className={`font-semibold ${
-            isExpired
-              ? 'text-rose-600 dark:text-rose-400'
-              : isExpiringSoon
-                ? 'text-orange-600 dark:text-orange-400'
-                : 'text-slate-600 dark:text-slate-300'
-          }`}
-        >
-          {isExpired
-            ? t.expiredDays(Math.abs(daysRemaining))
-            : daysRemaining === 0
-              ? t.expiresToday
-              : t.daysLeft(daysRemaining)}
-        </span>
-      </div>
-
-      {/* Primary Action Button */}
-      {!pass.archived && onCheckIn && (
-        <div className="mt-4">
-          {isEmpty ? (
             <button
               type="button"
-              onClick={() => onArchive?.(pass.id)}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-bold text-slate-700 transition active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              onClick={onToggleExpand}
+              aria-label={t.close}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${theme.outlineBtn}`}
             >
-              <Archive className="h-4 w-4" />
-              {t.archiveEmptyBtn}
+              <ChevronUp className="h-4 w-4" />
             </button>
-          ) : isUnlimited ? (
-            <button
-              type="button"
-              onClick={() => onCheckIn(pass)}
-              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-base font-bold text-white shadow-sm shadow-sky-500/25 transition hover:bg-sky-600 active:scale-[0.98]"
-            >
-              <CheckCircle2 className="h-5 w-5" />
-              {t.checkInUnlimitedBtn}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onCheckIn(pass)}
-              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98] dark:bg-orange-500 dark:hover:bg-orange-400"
-            >
-              <MinusCircle className="h-5 w-5" />
-              {t.checkInPunchBtn}
-            </button>
-          )}
+          </div>
         </div>
       )}
     </div>
