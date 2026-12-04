@@ -28,7 +28,6 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
   const [passName, setPassName] = useState(
     initialPass?.passName ?? (lang === 'en' ? '10-Visit Pass' : '10次套票')
   );
-  const [passNameEdited, setPassNameEdited] = useState(isEditing);
   const [holderPhone, setHolderPhone] = useState(initialPass?.holderPhone ?? '');
   const [purchaseDate, setPurchaseDate] = useState(initialPass?.purchaseDate ?? today);
   const [totalUses, setTotalUses] = useState(
@@ -38,7 +37,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
     initialPass ? initialPass.remainingUses : 10
   );
   const [purchasePrice, setPurchasePrice] = useState(
-    initialPass ? String(initialPass.purchasePrice) : '1800'
+    initialPass && initialPass.purchasePrice > 0 ? String(initialPass.purchasePrice) : ''
   );
   const [expiryDate, setExpiryDate] = useState(
     initialPass?.expiryDate ?? addMonthsISO(today, 6)
@@ -52,14 +51,12 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
 
   const handlePassTypeChange = (nextType: PassType) => {
     setPassType(nextType);
-    if (!passNameEdited) {
-      if (nextType === 'unlimited') {
-        setPassName(lang === 'en' ? 'Monthly' : '月票');
-        setExpiryDate(addMonthsISO(purchaseDate || today, 1));
-      } else {
-        setPassName(lang === 'en' ? `${totalUses}-Visit Pass` : `${totalUses}次套票`);
-        setExpiryDate(addMonthsISO(purchaseDate || today, 6));
-      }
+    if (nextType === 'unlimited') {
+      setPassName(lang === 'en' ? 'Monthly' : '月票');
+      setExpiryDate(addMonthsISO(purchaseDate || today, 1));
+    } else {
+      setPassName(lang === 'en' ? `${totalUses}-Visit Pass` : `${totalUses}次套票`);
+      setExpiryDate(addMonthsISO(purchaseDate || today, 6));
     }
   };
 
@@ -69,7 +66,6 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
   ) => {
     const base = purchaseDate || today;
     setPassName(label);
-    setPassNameEdited(false);
     if (duration.days) {
       setExpiryDate(addDaysISO(base, duration.days));
     } else if (duration.months) {
@@ -85,9 +81,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
     } else {
       setRemainingUses((prev) => Math.min(safeVal, prev));
     }
-    if (!passNameEdited) {
-      setPassName(lang === 'en' ? `${safeVal}-Visit Pass` : `${safeVal}次套票`);
-    }
+    setPassName(lang === 'en' ? `${safeVal}-Visit Pass` : `${safeVal}次套票`);
   };
 
   const handleQuickExpiry = (months: number) => {
@@ -201,40 +195,18 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                {t.gymNameLabel}
-              </label>
-              <input
-                type="text"
-                required
-                value={gymName}
-                onChange={(e) => setGymName(e.target.value)}
-                placeholder={t.gymNamePlaceholder}
-                className="min-h-[46px] w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-base text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                {t.passNameLabel}
-              </label>
-              <input
-                type="text"
-                value={passName}
-                onChange={(e) => {
-                  setPassName(e.target.value);
-                  setPassNameEdited(true);
-                }}
-                placeholder={
-                  passType === 'unlimited'
-                    ? t.passNamePlaceholderUnlimited
-                    : t.passNamePlaceholderPunch
-                }
-                className="min-h-[46px] w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-base text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
-              />
-            </div>
+          <div>
+            <label className="mb-1 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+              {t.gymNameLabel}
+            </label>
+            <input
+              type="text"
+              required
+              value={gymName}
+              onChange={(e) => setGymName(e.target.value)}
+              placeholder={t.gymNamePlaceholder}
+              className="min-h-[46px] w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-base text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+            />
           </div>
 
           <div>
@@ -336,7 +308,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
                 min={0}
                 value={purchasePrice}
                 onChange={(e) => setPurchasePrice(e.target.value)}
-                placeholder="1800"
+                placeholder={lang === 'en' ? 'e.g. 1800' : '例如：1800'}
                 className="min-h-[44px] w-full min-w-0 rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 text-base text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
               />
               <p className="mt-1.5 min-h-[20px] text-xs font-medium text-emerald-600 dark:text-emerald-400">

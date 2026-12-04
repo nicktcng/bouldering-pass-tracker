@@ -51,6 +51,13 @@ const ACTIVE_THEMES = [
     fill: 'bg-white',
     outlineBtn: 'border-white/35 text-white hover:bg-white/15',
   },
+  {
+    bg: 'bg-[#FF5C35] text-white',
+    btn: 'bg-zinc-950 text-white hover:bg-zinc-800',
+    track: 'bg-white/25',
+    fill: 'bg-white',
+    outlineBtn: 'border-white/35 text-white hover:bg-white/15',
+  },
 ];
 
 const WARNING_THEME = {
