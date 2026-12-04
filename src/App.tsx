@@ -373,10 +373,6 @@ export function App() {
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-950 transition-colors dark:bg-zinc-950 dark:text-zinc-100">
       {/* Frozen Top Header */}
       <header className="fixed top-0 right-0 left-0 z-30 bg-[#FAFAFA]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:bg-zinc-950/90">
-        {/* Ensure white iOS status bar text stays readable in light mode */}
-        {!data.darkMode && (
-          <div className="fixed top-0 right-0 left-0 z-40 h-[env(safe-area-inset-top)] bg-zinc-950" />
-        )}
         <div className="mx-auto flex max-w-lg items-center justify-between px-5 pt-4 pb-3">
           <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
             {headerTitle}
@@ -410,7 +406,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-lg px-4 pt-[calc(4.75rem+env(safe-area-inset-top))] pb-32">
+      <main className="mx-auto max-w-lg px-4 pt-[calc(4.75rem+env(safe-area-inset-top))] pb-36">
         {activeTab === 'dashboard' && (
           <div className="space-y-4">
             {/* Full-Width Pill Search Bar */}
