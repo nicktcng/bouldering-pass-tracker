@@ -597,6 +597,10 @@ export function App() {
           initialPass={editingPass}
           lang={lang}
           onAdd={handleSavePass}
+          onArchive={(id) => {
+            setEditingPass(null);
+            handleArchivePass(id);
+          }}
           onClose={() => {
             setShowAddModal(false);
             setEditingPass(null);

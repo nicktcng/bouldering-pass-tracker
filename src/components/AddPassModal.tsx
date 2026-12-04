@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Phone, Plus, X } from 'lucide-react';
+import { Archive, Check, Phone, Plus, X } from 'lucide-react';
 import { HK_GYM_PRESETS } from '../data/presets';
 import { getT } from '../i18n';
 import { BoulderingPass, Language, PassType } from '../types';
@@ -9,6 +9,7 @@ interface AddPassModalProps {
   initialPass?: BoulderingPass | null;
   lang: Language;
   onAdd: (pass: BoulderingPass) => void;
+  onArchive?: (passId: string) => void;
   onClose: () => void;
 }
 
@@ -16,6 +17,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
   initialPass,
   lang,
   onAdd,
+  onArchive,
   onClose,
 }) => {
   const t = getT(lang);
@@ -389,7 +391,7 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
             </div>
           </div>
 
-          <div className="pt-2">
+          <div className="space-y-2.5 pt-2">
             <button
               type="submit"
               className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-zinc-900 px-4 py-3 text-base font-bold text-white shadow-md transition hover:bg-zinc-800 active:scale-[0.98] dark:bg-white dark:text-zinc-900"
@@ -397,6 +399,17 @@ export const AddPassModal: React.FC<AddPassModalProps> = ({
               {isEditing ? <Check className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
               {isEditing ? t.saveChangesBtn : t.saveNewPassBtn}
             </button>
+
+            {isEditing && initialPass && onArchive && !initialPass.archived && (
+              <button
+                type="button"
+                onClick={() => onArchive(initialPass.id)}
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-zinc-200/70 px-4 py-2.5 text-sm font-bold text-zinc-700 transition hover:bg-zinc-200 active:scale-[0.98] dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+              >
+                <Archive className="h-4 w-4" />
+                {t.archivePass}
+              </button>
+            )}
           </div>
         </form>
       </div>

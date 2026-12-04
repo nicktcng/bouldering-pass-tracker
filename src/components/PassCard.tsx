@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Calendar,
   CheckCircle2,
-  ChevronUp,
   Infinity as InfinityIcon,
   Pencil,
   Phone,
@@ -336,17 +335,6 @@ export const PassCard: React.FC<PassCardProps> = ({
                     <Pencil className="h-4 w-4" />
                   </button>
                 )}
-                {onArchive && (
-                  <button
-                    type="button"
-                    onClick={() => onArchive(pass.id)}
-                    title={t.archivePass}
-                    aria-label={t.archivePass}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${theme.outlineBtn}`}
-                  >
-                    <Archive className="h-4 w-4" />
-                  </button>
-                )}
               </>
             ) : (
               <>
@@ -373,15 +361,6 @@ export const PassCard: React.FC<PassCardProps> = ({
                 )}
               </>
             )}
-
-            <button
-              type="button"
-              onClick={onToggleExpand}
-              aria-label={t.close}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${theme.outlineBtn}`}
-            >
-              <ChevronUp className="h-4 w-4" />
-            </button>
           </div>
         </div>
       )}
