@@ -45,7 +45,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, lang, onConfir
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center overflow-x-hidden bg-slate-950/60 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-x-hidden bg-zinc-950/60 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
