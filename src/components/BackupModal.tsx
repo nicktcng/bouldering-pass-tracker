@@ -128,39 +128,37 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-md overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl sm:rounded-[28px] sm:pb-6 dark:bg-zinc-900"
+        className="max-h-[92vh] w-full max-w-md overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-[28px] bg-[#FAFAFA] p-5 pb-8 shadow-2xl sm:rounded-[28px] sm:pb-6 dark:bg-zinc-950"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-white">{t.settingsTitle}</h2>
+          <h2 className="text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
+            {t.settingsTitle}
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-200/70 text-zinc-600 transition hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
         {/* Appearance & Language */}
-        <div className="mt-4 space-y-2.5 rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-800/50">
-          <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-            {t.appearanceSection}
-          </p>
-
+        <div className="mt-5 space-y-3 rounded-[24px] bg-white p-4 dark:bg-zinc-900">
           <div className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
               <Globe className="h-4 w-4 text-zinc-400" />
               {t.languageLabel}
             </span>
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-200/80 p-1 dark:bg-zinc-900">
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-zinc-100 p-1 dark:bg-zinc-800">
               <button
                 type="button"
                 onClick={() => onChangeLanguage('zh')}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                   lang === 'zh'
-                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white'
+                    ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
                     : 'text-zinc-500 dark:text-zinc-400'
                 }`}
               >
@@ -169,9 +167,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeLanguage('en')}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                   lang === 'en'
-                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white'
+                    ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
                     : 'text-zinc-500 dark:text-zinc-400'
                 }`}
               >
@@ -180,7 +178,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 pt-1">
             <span className="flex items-center gap-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
               {data.darkMode ? (
                 <Moon className="h-4 w-4 text-zinc-400" />
@@ -194,7 +192,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               onClick={onToggleDark}
               aria-label={t.darkModeLabel}
               className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition ${
-                data.darkMode ? 'bg-orange-500' : 'bg-zinc-300 dark:bg-zinc-700'
+                data.darkMode ? 'bg-[#C8ACFF]' : 'bg-zinc-200 dark:bg-zinc-800'
               }`}
             >
               <span
@@ -207,22 +205,22 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         </div>
 
         {/* Share & Sync Section */}
-        <div className="mt-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/50">
+        <div className="mt-3.5 rounded-[24px] bg-white p-4 dark:bg-zinc-900">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               {cloudEnabled ? (
-                <Users className="h-4 w-4 shrink-0 text-orange-500" />
+                <Users className="h-4 w-4 shrink-0 text-[#FF5C35]" />
               ) : (
                 <CloudOff className="h-4 w-4 shrink-0 text-zinc-400" />
               )}
-              <span className="truncate text-sm font-bold text-zinc-900 dark:text-white">
+              <span className="truncate text-sm font-bold text-zinc-950 dark:text-white">
                 {t.shareSyncTitle}
               </span>
             </div>
             <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                 !cloudEnabled
-                  ? 'bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300'
+                  ? 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
                   : syncStatus === 'error'
                     ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
                     : syncStatus === 'syncing'
@@ -245,24 +243,25 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           </p>
 
           {syncError && (
-            <p className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+            <p className="mt-2 rounded-2xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
               {syncError}
             </p>
           )}
 
-          <div className="mt-3">
-            <p className="mb-1.5 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+          {/* My Share ID */}
+          <div className="mt-3.5">
+            <p className="mb-1.5 text-xs font-bold text-zinc-500 dark:text-zinc-400">
               {t.myShareIdLabel}
             </p>
-            <div className="flex items-center justify-between gap-2 rounded-2xl border border-orange-200 bg-white px-3 py-2 dark:border-orange-500/30 dark:bg-zinc-900">
-              <code className="min-w-0 truncate text-sm font-bold text-orange-600 dark:text-orange-400">
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-zinc-100 px-3.5 py-2.5 dark:bg-zinc-800">
+              <code className="min-w-0 truncate text-sm font-bold text-zinc-950 dark:text-white">
                 {syncId}
               </code>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleCopy('id')}
-                  className="inline-flex items-center gap-1 rounded-xl bg-zinc-100 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 shadow-2xs hover:bg-zinc-50 dark:bg-zinc-700 dark:text-zinc-100"
                 >
                   {copiedType === 'id' ? (
                     <Check className="h-3.5 w-3.5 text-emerald-500" />
@@ -274,10 +273,10 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleCopy('link')}
-                  className="inline-flex items-center gap-1 rounded-xl bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300"
+                  className="inline-flex items-center gap-1 rounded-full bg-zinc-950 px-2.5 py-1 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950"
                 >
                   {copiedType === 'link' ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
                   ) : (
                     <Link2 className="h-3.5 w-3.5" />
                   )}
@@ -287,8 +286,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             </div>
           </div>
 
-          <form onSubmit={handleApplySyncId} className="mt-3">
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+          {/* Join Friend's Code */}
+          <form onSubmit={handleApplySyncId} className="mt-3.5">
+            <label className="mb-1.5 block text-xs font-semibold text-zinc-500 dark:text-zinc-400">
               {t.joinCodeLabel}
             </label>
             <div className="flex gap-2">
@@ -297,22 +297,22 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 value={inputId}
                 onChange={(e) => setInputId(e.target.value)}
                 placeholder={t.friendCodePlaceholder}
-                className="min-h-[42px] min-w-0 flex-1 rounded-2xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:border-white"
+                className="min-h-[42px] min-w-0 flex-1 rounded-full bg-zinc-100 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-zinc-900 focus:outline-none dark:bg-zinc-800 dark:text-white dark:focus:ring-white"
               />
               <button
                 type="submit"
-                className="min-h-[42px] shrink-0 rounded-2xl bg-zinc-900 px-4 text-xs font-bold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900"
+                className="min-h-[42px] shrink-0 rounded-full bg-zinc-950 px-4 text-xs font-bold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950"
               >
                 {t.joinBtn}
               </button>
             </div>
           </form>
 
-          <div className="mt-2.5 flex gap-2">
+          <div className="mt-3 flex gap-2">
             <button
               type="button"
               onClick={handleCreateNewId}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-white py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-zinc-100 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {t.newCodeBtn}
@@ -324,7 +324,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   onForcePushCloud();
                   setMessage({ type: 'ok', text: t.manualSavedMsg });
                 }}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-white py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-zinc-100 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300"
               >
                 <Cloud className="h-3.5 w-3.5" />
                 {t.manualSyncBtn}
@@ -335,7 +335,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
         {message && (
           <div
-            className={`mt-4 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
+            className={`mt-3.5 rounded-2xl px-4 py-2.5 text-sm font-semibold ${
               message.type === 'ok'
                 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
                 : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
@@ -349,7 +349,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           <button
             type="button"
             onClick={handleRequestResetDemo}
-            className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-zinc-500 transition hover:bg-zinc-200/60 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {t.resetDemo}

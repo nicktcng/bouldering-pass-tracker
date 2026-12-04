@@ -26,7 +26,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-sm overflow-x-hidden rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl sm:rounded-[28px] sm:pb-5 dark:bg-zinc-900"
+        className="w-full max-w-sm overflow-x-hidden rounded-t-[28px] bg-[#FAFAFA] p-5 pb-8 shadow-2xl sm:rounded-[28px] sm:pb-5 dark:bg-zinc-950"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3">

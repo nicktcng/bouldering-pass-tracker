@@ -39,9 +39,9 @@ export const translations = {
     avgPerUse: (price: number) => `平均 HK$${price} / 次`,
     expiryDateLabel: '到期日',
     daysLeft: (n: number) => `還剩 ${n} 天`,
-    archiveEmptyBtn: '套票已用完 · 歸檔至歷史套票',
-    checkInUnlimitedBtn: '打卡紀錄（不扣次數）',
-    checkInPunchBtn: '使用套票（打卡扣數）',
+    archiveEmptyBtn: '歸檔套票',
+    checkInUnlimitedBtn: '打卡紀錄',
+    checkInPunchBtn: '使用套票',
 
     // AddPassModal
     editPassTitle: '編輯套票',
@@ -97,7 +97,7 @@ export const translations = {
     branchOptionalPlaceholder: '輸入或點選分店名稱',
     noteOptionalLabel: '備註（選填）',
     noteOptionalPlaceholder: '例如：同朋友一齊爬、V4 新線',
-    confirmUnlimitedBtn: '確認打卡紀錄（不扣次數）',
+    confirmUnlimitedBtn: '確認打卡',
     confirmPunchBtn: (c: number, from: number, to: number) =>
       `確認打卡（-${c} 次，剩 ${from} → ${to} 次）`,
 
@@ -211,9 +211,9 @@ export const translations = {
     avgPerUse: (price: number) => `Avg HK$${price} / visit`,
     expiryDateLabel: 'Expires',
     daysLeft: (n: number) => `${n}d left`,
-    archiveEmptyBtn: 'Pass Empty · Move to Archive',
-    checkInUnlimitedBtn: 'Check-in (Unlimited)',
-    checkInPunchBtn: 'Use Pass (Check-in)',
+    archiveEmptyBtn: 'Archive Pass',
+    checkInUnlimitedBtn: 'Check-in',
+    checkInPunchBtn: 'Use Pass',
 
     // AddPassModal
     editPassTitle: 'Edit Pass',
@@ -269,7 +269,7 @@ export const translations = {
     branchOptionalPlaceholder: 'Select or enter branch',
     noteOptionalLabel: 'Note (Optional)',
     noteOptionalPlaceholder: 'e.g. Climbed with friends, V4 sends',
-    confirmUnlimitedBtn: 'Confirm Check-in (No Deduction)',
+    confirmUnlimitedBtn: 'Confirm Check-in',
     confirmPunchBtn: (c: number, from: number, to: number) =>
       `Confirm (-${c}, ${from} → ${to} left)`,
 

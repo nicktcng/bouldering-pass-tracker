@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Archive,
   History,
-  LayoutGrid,
   Plus,
   RotateCcw,
   Search,
   Settings,
+  Ticket,
   X,
 } from 'lucide-react';
 import { AddPassModal } from './components/AddPassModal';
@@ -43,7 +43,7 @@ export function App() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedPassId, setExpandedPassId] = useState<string | null>(null);
+  const [expandedPassId, setExpandedPassId] = useState<string | null | undefined>(undefined);
   const [checkInTarget, setCheckInTarget] = useState<BoulderingPass | null>(null);
   const [editingPass, setEditingPass] = useState<BoulderingPass | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -344,6 +344,16 @@ export function App() {
 
   const archivedPasses = data.passes.filter((p) => p.archived);
 
+  const resolvedExpandedPassId =
+    expandedPassId === undefined
+      ? activePasses[activePasses.length - 1]?.id ?? null
+      : expandedPassId;
+
+  const resolvedArchiveExpandedId =
+    expandedPassId === undefined
+      ? archivedPasses[archivedPasses.length - 1]?.id ?? null
+      : expandedPassId;
+
   const syncDotColor = !isFirebaseConfigured
     ? 'bg-zinc-400'
     : syncStatus === 'error'
@@ -450,10 +460,10 @@ export function App() {
                     pass={pass}
                     index={index}
                     isLast={index === activePasses.length - 1}
-                    isExpanded={expandedPassId === pass.id}
+                    isExpanded={resolvedExpandedPassId === pass.id}
                     lang={lang}
                     onToggleExpand={() =>
-                      setExpandedPassId((prev) => (prev === pass.id ? null : pass.id))
+                      setExpandedPassId(resolvedExpandedPassId === pass.id ? null : pass.id)
                     }
                     onCheckIn={(p) => setCheckInTarget(p)}
                     onEdit={(p) => setEditingPass(p)}
@@ -485,10 +495,10 @@ export function App() {
                     pass={pass}
                     index={index}
                     isLast={index === archivedPasses.length - 1}
-                    isExpanded={expandedPassId === pass.id}
+                    isExpanded={resolvedArchiveExpandedId === pass.id}
                     lang={lang}
                     onToggleExpand={() =>
-                      setExpandedPassId((prev) => (prev === pass.id ? null : pass.id))
+                      setExpandedPassId(resolvedArchiveExpandedId === pass.id ? null : pass.id)
                     }
                     onRestore={handleRestorePass}
                     onDelete={handleDeletePass}
@@ -526,7 +536,7 @@ export function App() {
             type="button"
             onClick={() => {
               setActiveTab('dashboard');
-              setExpandedPassId(null);
+              setExpandedPassId(undefined);
             }}
             className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold transition ${
               activeTab === 'dashboard'
@@ -534,7 +544,7 @@ export function App() {
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <LayoutGrid className="h-4.5 w-4.5" />
+            <Ticket className="h-4.5 w-4.5" />
             {t.tabDashboard}
           </button>
 
@@ -542,7 +552,7 @@ export function App() {
             type="button"
             onClick={() => {
               setActiveTab('history');
-              setExpandedPassId(null);
+              setExpandedPassId(undefined);
             }}
             className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold transition ${
               activeTab === 'history'
@@ -558,7 +568,7 @@ export function App() {
             type="button"
             onClick={() => {
               setActiveTab('archive');
-              setExpandedPassId(null);
+              setExpandedPassId(undefined);
             }}
             className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold transition ${
               activeTab === 'archive'

@@ -49,15 +49,15 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, lang, onConfir
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-md overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl sm:rounded-[28px] sm:pb-6 dark:bg-zinc-900"
+        className="max-h-[92vh] w-full max-w-md overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-[28px] bg-[#FAFAFA] p-5 pb-8 shadow-2xl sm:rounded-[28px] sm:pb-6 dark:bg-zinc-950"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-orange-500">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#FF5C35]">
               {isUnlimited ? t.checkInHeaderUnlimited : t.checkInHeaderPunch}
             </p>
-            <h2 className="mt-0.5 text-xl font-bold text-zinc-900 dark:text-white">
+            <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
               {pass.gymName} · {pass.passName}
             </h2>
           </div>
@@ -65,9 +65,9 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({ pass, lang, onConfir
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-200/70 text-zinc-600 transition hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
 

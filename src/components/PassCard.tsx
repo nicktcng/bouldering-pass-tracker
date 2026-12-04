@@ -108,11 +108,13 @@ export const PassCard: React.FC<PassCardProps> = ({
       : ACTIVE_THEMES[index % ACTIVE_THEMES.length];
 
   let progressPct = 0;
+  let elapsedPct = 0;
   if (isUnlimited) {
     const startMs = new Date(pass.purchaseDate).getTime();
     const endMs = new Date(pass.expiryDate).getTime();
     const totalDays = Math.max(1, Math.round((endMs - startMs) / 86400000));
     progressPct = isExpired ? 0 : Math.max(0, Math.min(100, (daysRemaining / totalDays) * 100));
+    elapsedPct = isExpired ? 100 : Math.max(0, Math.min(100, 100 - progressPct));
   } else {
     progressPct =
       pass.totalUses > 0
@@ -245,32 +247,59 @@ export const PassCard: React.FC<PassCardProps> = ({
             )}
           </div>
 
-          {/* Progress bar & Expiry */}
-          <div>
-            <div className={`h-2 w-full overflow-hidden rounded-full ${theme.track}`}>
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${theme.fill}`}
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-
-            <div className="mt-2 flex items-center justify-between text-xs font-semibold opacity-85">
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5" />
-                {t.expiryDateLabel}: {pass.expiryDate} ·{' '}
-                {isExpired
-                  ? t.expiredDays(Math.abs(daysRemaining))
-                  : daysRemaining === 0
-                    ? t.expiresToday
-                    : t.daysLeft(daysRemaining)}
-              </span>
-              {unitPrice > 0 ? (
-                <span>{t.avgPerUse(unitPrice)}</span>
-              ) : (
-                pass.purchasePrice > 0 && <span>HK${pass.purchasePrice}</span>
+          {/* Progress bar / Timeline Scrubber & Expiry */}
+          {isUnlimited ? (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold opacity-75">
+                <span>{pass.purchaseDate}</span>
+                <span className="font-bold opacity-100">
+                  {isExpired
+                    ? t.expiredDays(Math.abs(daysRemaining))
+                    : daysRemaining === 0
+                      ? t.expiresToday
+                      : `${t.daysLeft(daysRemaining)} · ${Math.round(progressPct)}%`}
+                </span>
+                <span>{pass.expiryDate}</span>
+              </div>
+              <div className={`relative h-2 w-full rounded-full ${theme.track}`}>
+                <div
+                  className="h-full rounded-full bg-current/25 transition-all duration-300"
+                  style={{ width: `${elapsedPct}%` }}
+                />
+                <span
+                  className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-xs transition-all duration-300 ${theme.fill}`}
+                  style={{ left: `${Math.max(4, Math.min(96, elapsedPct))}%` }}
+                />
+              </div>
+              {pass.purchasePrice > 0 && (
+                <div className="mt-2 flex justify-end text-xs font-semibold opacity-85">
+                  <span>HK${pass.purchasePrice}</span>
+                </div>
               )}
             </div>
-          </div>
+          ) : (
+            <div>
+              <div className={`h-2 w-full overflow-hidden rounded-full ${theme.track}`}>
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${theme.fill}`}
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+
+              <div className="mt-2 flex items-center justify-between text-xs font-semibold opacity-85">
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="h-3.5 w-3.5" />
+                  {t.expiryDateLabel}: {pass.expiryDate} ·{' '}
+                  {isExpired
+                    ? t.expiredDays(Math.abs(daysRemaining))
+                    : daysRemaining === 0
+                      ? t.expiresToday
+                      : t.daysLeft(daysRemaining)}
+                </span>
+                {unitPrice > 0 && <span>{t.avgPerUse(unitPrice)}</span>}
+              </div>
+            </div>
+          )}
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
